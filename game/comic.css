@@ -219,3 +219,8 @@ body:is([data-motion=aim],[data-motion=shoot],[data-motion=reload]) #game :is(.p
 #application button:disabled{opacity:.65}
 #invite button{display:block;cursor:zoom-in}
 #panel .invite-large{display:block;width:min(100%,340px);margin:auto}
+#gate,#game.locked>:not(#gate),#gate [hidden]{display:none!important}
+#game.locked #gate{display:grid!important;place-items:center;height:100%;background:linear-gradient(#13204155,#12143377),url('../components/harbor-preview.jpg') center/cover}
+#gate>div{background:var(--paper);color:var(--ink);border:var(--key);border-radius:15px;box-shadow:7px 7px var(--ink),12px 12px var(--hot);padding:clamp(18px,4vw,36px);max-width:90vw}
+#gate h2{margin:20px 0 6px;font-style:italic;text-shadow:3px 3px var(--lime)}
+#gate a{display:inline-block;margin:8px 8px 0 0}

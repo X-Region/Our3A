@@ -1,5 +1,11 @@
 import {construction} from './construction.js'
-import {drive} from '../engine/city.js'
+async function session(){
+ try{
+  const response=await fetch('/api/auth/session',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+  if(response.ok)return await response.json()
+ }catch{}
+ return {}
+}
 import {network} from './network.js'
 const index=await fetch('/districts/index.json.br').then(r=>r.json())
 const $=q=>document.querySelector(q)
@@ -80,7 +86,14 @@ function list(i,group){
  const field=group?(tab===2?'model':'agent'):'author',key=blocks[i][field]
  show(group?key:avatar(key)+' @'+key,'<p>共建作品　/　点击前往驾驶</p>'+blocks.filter(b=>b[field]===key).map(b=>'<button class="entry" data-go="'+b.i+'">'+b.name+'<small>♥ '+likes(b)+'　'+b.size+' KiB　↗</small></button>').join('')+(group?'':'<p>模拟作者 · 未关联真实 GitHub 账号</p>'))
 }
-function go(i){game?.stop();modal.close();$('#game').scrollIntoView({behavior:'instant'});active=i;game?.warp(i);hud();pause()}
+function go(i){
+ if(!game){
+  modal.close()
+  sessionStorage.setItem('our3a-destination',String(i))
+  $('#game').scrollIntoView()
+  return
+ }
+ game.stop();modal.close();$('#game').scrollIntoView({behavior:'instant'});active=i;game?.warp(i);hud();pause()}
 const qr=import.meta.env.VITE_QQ_QR
 if(qr){
  const image=new Image()
@@ -116,6 +129,14 @@ function application(){
  }
 }
 function action(a){
+ if(!game&&!['apply','close'].includes(a))return
+ if(a==='logout'){
+  const button=panel.querySelector('[data-do=logout]')
+  button.disabled=true
+  fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+   .then(r=>{if(!r.ok)throw Error();location.reload()})
+   .catch(()=>{button.disabled=false;button.textContent='退出失败，请重试'})
+ }
  if(a==='apply')application()
  if(a==='audio')notify(game?.toggleSound()?'音效已关闭':'音效已开启')
  if(a==='skin')game?.skins.open(show,modal,notify)
@@ -131,7 +152,7 @@ function action(a){
  blocks.map(b=>'<button class="pin '+(b.i===active?'current':'')+'" data-go="'+b.i+'">'+avatar(b.author)+'<b>'+b.name+'</b><small>@'+b.author+'</small></button>').join('')+
  '<i class="mapArrow" style="left:'+mapX+'%;top:'+mapZ+'%;transform:translate(-50%,-50%) rotate('+mapAngle+'rad)"></i></div><p>粉色箭头是你的位置，点选街区即可前往。</p>')
  if(a==='creator')list(active,false)
- if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，S 制动 / 倒车，空格手刹，降至 10 km/h 以下按 F 下车，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>在同一浏览器再开一页并下车可双人训练。<br>L 点赞　G 打赏　X 重置车辆　N 音效开关</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>')
+ if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，S 制动 / 倒车，空格手刹，降至 10 km/h 以下按 F 下车，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>在同一浏览器再开一页并下车可双人训练。<br>L 点赞　G 打赏　X 重置车辆　N 音效开关</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>'+(localTest?'':' <button class="glass" data-do="logout">退出登录</button>'))
  if(a==='reset')go(active)
  if(a==='like'){
  if(state.likes.includes(active))return notify('已经赞过这个街区')
@@ -160,13 +181,43 @@ const jobsObserver=new IntersectionObserver(entries=>{
  construction(active,blocks)
 },{rootMargin:'180px'})
 jobsObserver.observe($('#construction'))
-try{game=drive($('#scene'),move,blocks,report,progress,notify)}catch(e){console.error(e);$('#scene').insertAdjacentHTML('afterend','<p style="position:absolute;top:52%;width:100%;text-align:center">三维场景启动失败，请启用 WebGL 2 并刷新页面</p>')}
+let localTest=false
+async function boot(){
+ const access=await session()
+ const gate=$('#gate')
+ if(access.authenticated!==true){
+  gate.querySelector('p').textContent=access.available?
+   (location.search.includes('login=failed')?'授权失败，请重新登录。':'登录后即可进入游戏，探索玩家共建的城市。'):
+   '登录服务暂未开放，你仍可浏览排行榜和建设工单。'
+  gate.querySelector('.lime').hidden=!access.available
+  return
+ }
+ localTest=access.local===true
+ const {drive}=await import('../engine/city.js')
+ $('#game').classList.remove('locked')
+ game=drive($('#scene'),move,blocks,report,progress,notify)
+ const pending=sessionStorage.getItem('our3a-destination')
+ sessionStorage.removeItem('our3a-destination')
+ if(location.hash==='#game'&&/^[0-8]$/.test(pending))go(Number(pending))
+ pause()
+ if(!localTest){
+  const verify=async()=>{if(!document.hidden&&!(await session()).authenticated)location.reload()}
+  window.addEventListener('focus',verify)
+  window.addEventListener('pageshow',verify)
+  setInterval(verify,60000)
+ }
+}
+boot().catch(error=>{
+ console.error(error)
+ $('#game').classList.add('locked')
+ $('#gate p').textContent='游戏启动失败，请启用 WebGL 2 后刷新页面。'
+})
 window.addEventListener('scroll',pause)
 pause()
 window.onblur=()=>game?.keys.clear()
 const key=e=>document.body.classList.contains('walking')&&e.key==='ArrowLeft'?'turnLeft':document.body.classList.contains('walking')&&e.key==='ArrowRight'?'turnRight':({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}[e.key.toLowerCase()]||e.key.toLowerCase())
 window.onkeydown=e=>{
- if(e.target.closest?.('#construction,#intro,#application'))return
+ if(!game||e.target.closest?.('#construction,#intro,#application'))return
  let k=key(e)
  if(modal.open){if(k==='m'&&!e.repeat&&$('.citymap'))modal.close();return}
  if(document.body.classList.contains('walking')&&gameVisible()&&!e.metaKey&&!e.altKey&&['tab','control','z'].includes(k)){

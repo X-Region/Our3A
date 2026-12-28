@@ -33,7 +33,14 @@
   <button class="lime">提交报名</button><output role="alert"></output>
  </form>
 </template>
-<main id="game">
+<main id="game" class="locked">
+<div id="gate"><div>
+ <div class="micro">OUR3A　/　HARBOR CITY</div>
+ <h2>晴海市</h2>
+ <p role="status">正在确认登录状态…</p>
+ <a hidden class="lime" href="/api/auth/login">使用知乎登录</a>
+ <a class="glass" href="#boards">查看排行榜 ↓</a>
+</div></div>
 <canvas id="scene"></canvas><div class="shade"></div>
 <header><a href="#game" class="brand"><i></i>Our<span>3A</span></a>
 <nav><button data-do="map">城市地图 <kbd>M</kbd></button><a href="#boards">排行榜</a></nav>
