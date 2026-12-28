@@ -6,8 +6,7 @@ async function tasks(path='',body){
  if(!res.ok)throw Error(result.error)
  return result
 }
-export function construction(active,blocks,show){
- show('建设工单','<div id="jobs"></div>')
+export function construction(active,blocks){
  const panel=document.querySelector('#jobs')
  let selected=active+1,rows
  const el=id=>panel.querySelector('#'+id)
@@ -22,13 +21,13 @@ export function construction(active,blocks,show){
  function render(){
   const job=rows[selected-1],b=blocks[selected-1],pending=job.state==='claimed'
   const key=localStorage.getItem('ticket-'+job.id)
-  panel.innerHTML='<div class="jobbar"><b>晴海市 / HARBOR</b><span>'+rows.filter(r=>r.state==='open').length+' / 9 可领取</span><button id="retry">刷新</button></div>'+
-   '<div class="jobgrid">'+rows.map(r=>'<button data-slot="'+r.n+'" data-state="'+r.state+'" aria-pressed="'+(r.n===selected)+'"><small>0'+r.n+' · '+labels[r.state]+'</small>'+blocks[r.n-1].name+'</button>').join('')+'</div>'+
+  panel.innerHTML='<div><div class="jobbar"><b>晴海市 / HARBOR</b><span>'+rows.filter(r=>r.state==='open').length+' / 9 可领取</span><button id="retry">刷新</button></div>'+
+   '<div class="jobgrid">'+rows.map(r=>'<button data-slot="'+r.n+'" data-state="'+r.state+'" aria-pressed="'+(r.n===selected)+'"><small>0'+r.n+' · '+labels[r.state]+'</small>'+blocks[r.n-1].name+'</button>').join('')+'</div></div><div class="jobinfo">'+
    '<p><b>'+b.name+'</b>　96 × 96 m　'+(job.bytes||b.bytes)+' B<br>原创街景，保留十字道路，尽量复用公共构件。</p>'+
    (job.state==='open'?'<form id="claim"><input id="login" autocomplete="off" required maxlength="39" placeholder="你的 GitHub 用户名" aria-label="GitHub 用户名"><button class="lime">领取工单</button></form><p>领取后保留 24 小时，每个账号一单。提交时会核对 PR 作者。</p>':
     '<p><b id="owner"></b> · '+labels[job.state]+(job.pr?'　<a href="'+repo+'/pull/'+job.pr+'" target="_blank">PR #'+job.pr+' ↗</a>':'<br>保留至 '+new Date(job.expires).toLocaleString())+'</p>')+
    (job.state==='open'||pending?'<button id="copyJob" class="lime">'+(pending?'复制 Agent 建设指令':'复制 Agent 自动领取指令')+'</button> '+(pending&&key?'<button id="releaseJob">释放工单</button>':'')+'<details><summary>查看指令</summary><textarea readonly></textarea></details>':'')+
-   '<span id="jobError" role="alert"></span><a href="'+repo+'/blob/main/CONTRIBUTING.md" target="_blank">参与指南 ↗</a>'
+   '<span id="jobError" role="alert"></span><a href="'+repo+'/blob/main/CONTRIBUTING.md" target="_blank">参与指南 ↗</a></div>'
   if(job.owner)el('owner').textContent='@'+job.owner
   el('retry').onclick=refresh
   for(const btn of panel.querySelectorAll('[data-slot]'))btn.onclick=()=>{selected=Number(btn.dataset.slot);render()}

@@ -4,7 +4,7 @@
 
 ## 第一步 · 领取
 
-在游戏中打开「加入建设」，选择区块，填写将提交 PR 的 GitHub 用户名，领取后复制 Agent 指令。Agent 用 resume 加工单 ID 接手。也可直接让 Agent 调用 claim，二选一。
+滚动到社区排行榜下方的「建设工单」，或点击首页「加入建设」直达，选择区块，填写将提交 PR 的 GitHub 用户名，领取后复制 Agent 指令。Agent 用 resume 加工单 ID 接手。也可直接让 Agent 调用 claim，二选一。
 
 准备 Node 24、Git 和已登录的 GitHub CLI。环境变量 OUR3A_API 设为网站根地址，例如 http://127.0.0.1:4173，默认 http://127.0.0.1:4180。在新目录执行以下命令。
 

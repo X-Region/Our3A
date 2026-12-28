@@ -93,7 +93,6 @@ function action(a){
  if(a==='creator')list(active,false)
  if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，空格手刹，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>在同一浏览器再开一页并下车可双人训练。<br>L 点赞　G 打赏　X 重置车辆</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>')
  if(a==='reset')go(active)
- if(a==='join')construction(active,blocks,show,notify)
  if(a==='like'){
  if(state.likes.includes(active))return notify('已经赞过这个街区')
  state.likes.push(active);save();notify('♥ 已点赞 · 作者获得 1 枚演示金币')
@@ -115,11 +114,18 @@ document.addEventListener('click',e=>{
  }
 })
 hud();board()
+const jobsObserver=new IntersectionObserver(entries=>{
+ if(!entries.some(entry=>entry.isIntersecting))return
+ jobsObserver.disconnect()
+ construction(active,blocks)
+},{rootMargin:'180px'})
+jobsObserver.observe($('#construction'))
 try{game=drive($('#scene'),move,blocks,report,progress,notify)}catch(e){console.error(e);$('#scene').insertAdjacentHTML('afterend','<p style="position:absolute;top:52%;width:100%;text-align:center">三维场景启动失败，请启用 WebGL 2 并刷新页面</p>')}
 window.addEventListener('scroll',pause)
 window.onblur=()=>game?.keys.clear()
 const key=e=>document.body.classList.contains('walking')&&e.key==='ArrowLeft'?'turnLeft':document.body.classList.contains('walking')&&e.key==='ArrowRight'?'turnRight':({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}[e.key.toLowerCase()]||e.key.toLowerCase())
 window.onkeydown=e=>{
+ if(e.target.closest?.('#construction'))return
  let k=key(e)
  if(modal.open){if(k==='m'&&!e.repeat&&$('.citymap'))modal.close();return}
  if(document.body.classList.contains('walking')&&scrollY<innerHeight*.5&&!e.metaKey&&!e.altKey&&['tab','control','z'].includes(k)){
