@@ -1,3 +1,4 @@
+import {crowd} from './world.js'
 import {handling,sightline} from './handling.js'
 import {locomotion} from './locomotion.js'
 import * as T from 'three'
@@ -55,53 +56,50 @@ function sight(a,b){
  for(let i=1;i<n;i++)if(!free(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false
  return true
 }
-export function foot(scene,car,keys,canvas,notify,sound){
+export function foot(scene,car,keys,canvas,notify,sound,world){
  const gun=handling(),reticle=document.querySelector('#reticle')
  const marker=document.createElement('i')
  reticle.append(marker)
- const hero=actor(scene,0xffcc19),bot=actor(scene,0xff3155),peer=actor(scene,0x12e8ff)
+ const hero=actor(scene,0xffcc19),bot=actor(scene,0xff3155)
  hero.health.visible=false
- const skins=wardrobe(hero,bot,peer,notify)
+ const skins=wardrobe(hero,bot,notify)
  const motion=locomotion()
  let zoom=0,lower=0,traceLife=0,buffer=0
- const p=hero.root.position,other=peer.root.position
- const channel=window.BroadcastChannel?new BroadcastChannel('our3a-duel-v1'):null
- const uid=crypto.randomUUID()
+ const p=hero.root.position
+ const renderPeers=world&&crowd(scene,car,world,actor)
+ let targets=[]
+ const multiplayer=()=>!!world?.rows.size
  let ammo=16,reloading=0,jump=0,pitch=0,range=0
- let active=false,yaw=0,hp=100,cool=0,enemyDelay=2,botHP=100,returnAt=0,phase=0,lastSend=0,lastSeen=0,peerId='',score=0
- let state={},peerState={},hit=false,botHit=false,dead=0
+ let active=false,yaw=0,hp=100,cool=0,enemyDelay=2,botHP=100,returnAt=0,phase=0,score=0
+ let state={},hit=false,botHit=false,dead=0
  let transition=null,driven=false
  const meter=document.querySelector('#vitals'),ride=document.querySelector('#ride')
  function update(){
   document.querySelector('#ammo').textContent=reloading>0?'换弹中…':'◆  '+String(ammo).padStart(2,'0')+' / 16'
   const near=p.distanceTo(car.position)<4.3
   ride.textContent=active?(near?'F 上车':'找车 '+Math.round(p.distanceTo(car.position))+' m'):'F 下车'
-  meter.textContent='HP '+hp+'　/　击倒 '+score+'　'+(peer.root.visible?'双人训练':'单人训练')
+  meter.textContent='HP '+hp+'　/　击倒 '+score+'　'+(multiplayer()?'多人在线':'单人训练')
  }
- function send(extra={}){
-  channel?.postMessage({uid,active,state,y:p.y,skin:skins.current,x:p.x,z:p.z,yaw:hero.root.rotation.y,hp,...extra})
+ function sync(dt){
+  if(!world)return
+  const walking=active&&!transition
+  targets=renderPeers(dt,walking?p:car.position)
+  world.publish(car,walking?hero.root:null,skins.current,state)
  }
- setInterval(()=>{if(active&&Date.now()-lastSend>500)send()},900)
+ if(world){
+  world.onJoin=()=>{if(!dead){hp=world.hp??100;update()}}
+  world.damage=remaining=>{if(active&&!dead)hurt(hp-remaining)}
+  world.kill=()=>{score++;notify('击倒对手');update()}
+ }
  function hurt(damage){
   if(dead)return
   hit=true;hp-=damage
   document.querySelector('#damage').animate([{opacity:.85},{opacity:0}],450)
-  if(hp<=0){notify('已被击倒，回到车旁');dead=1.55;hp=0;send({down:true})}
+  if(hp<=0){notify('已被击倒，回到车旁');dead=1.55;hp=0}
   update()
  }
- if(channel)channel.onmessage=({data:m})=>{
-  if(!active||!m||m.uid===uid)return
-  if(!m.active){if(m.uid===peerId)lastSeen=0;return}
-  if(peerId&&peerId!==m.uid&&peer.root.visible)return
-  skins.remote(m.skin);peerId=m.uid;lastSeen=Date.now()
-  other.set(m.x,m.y||0,m.z);peerState=m.state||{}
-  peer.root.rotation.y=m.yaw
-  peer.health.scale.x=Math.max(0,m.hp/100)
-  if(m.down){score++;notify('击倒对手')}
-  if(m.hit===uid&&!transition&&p.distanceTo(other)<(m.fist?1.66:60)&&sight(p,other))hurt(20)
- }
  function spawn(){
-  dead=0;hp=100;ammo=16;reloading=0;pitch=jump=0;cool=0;enemyDelay=2;botHP=100;returnAt=0
+  dead=0;hp=multiplayer()&&world.hp?world.hp:100;ammo=16;reloading=0;pitch=jump=0;cool=0;enemyDelay=2;botHP=100;returnAt=0
   yaw=car.rotation.y
   for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2]){
    p.copy(car.position);p.x+=2.9*Math.cos(yaw+angle);p.z-=2.9*Math.sin(yaw+angle)
@@ -117,10 +115,10 @@ export function foot(scene,car,keys,canvas,notify,sound){
  }
  function leave(){
   transition=null;car.userData.door(0);hero.root.scale.setScalar(1)
-  active=hero.root.visible=bot.root.visible=peer.root.visible=false
+  active=hero.root.visible=bot.root.visible=false
   dead=0;document.body.dataset.motion='driving'
   document.body.classList.remove('walking')
-  keys.clear();line.visible=false;drag=null;document.exitPointerLock?.();send();update()
+  keys.clear();line.visible=false;drag=null;document.exitPointerLock?.();update()
  }
  function drivePose(dt,steer){
   car.userData.steer(steer)
@@ -155,7 +153,7 @@ export function foot(scene,car,keys,canvas,notify,sound){
    delete document.body.dataset.seatProgress
    transition=null
    if(tr.enter){driven=true;leave();drivePose(0,0)}
-   else {p.copy(start);hero.root.rotation.y=yaw;send()}
+   else {p.copy(start);hero.root.rotation.y=yaw}
   }
   return {p,yaw}
  }
@@ -166,7 +164,7 @@ export function foot(scene,car,keys,canvas,notify,sound){
    document.exitPointerLock?.();transition={enter:true,out:p.clone(),t:0};keys.clear();return
   }
   skins.start();active=hero.root.visible=true
-  spawn();transition={created:performance.now(),enter:false,out:p.clone(),t:0};keys.clear();document.body.classList.add('walking');update();send()
+  spawn();transition={created:performance.now(),enter:false,out:p.clone(),t:0};keys.clear();document.body.classList.add('walking');update()
  }
  let drag=null
  canvas.oncontextmenu=e=>e.preventDefault()
@@ -224,13 +222,11 @@ export function foot(scene,car,keys,canvas,notify,sound){
   traceLife=Math.max(0,traceLife-dt)
   line.visible=traceLife>0;line.material.opacity=traceLife/.065
   bot.flash.visible=false
-  peer.root.visible=time-lastSeen<3500
-  if(peer.root.visible&&p.distanceToSquared(other)<.05&&uid>peerId){
-   const angle=yaw+Math.PI
+  bot.root.visible=!multiplayer()
+  if(targets.length&&targets.some(t=>p.distanceToSquared(t.root.position)<.05)){
    const x=p.x-10*Math.sin(yaw),z=p.z-10*Math.cos(yaw)
-   if(free(x,z)){p.set(x,0,z);yaw=angle}
+   if(free(x,z)&&targets.some(t=>t.id<world.id)){p.set(x,0,z);yaw+=Math.PI;motion.reset(yaw)}
   }
-  bot.root.visible=!peer.root.visible
   const fallen=time<returnAt
   bot.health.visible=!fallen
   const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -251,8 +247,6 @@ export function foot(scene,car,keys,canvas,notify,sound){
    if(before>.93&&reloading<=.93||before>.32&&reloading<=.32)sound.reload()
    if(reloading<=0)ammo=16
   }
-  const target=peer.root.visible?peer:bot,q=target.root.position
-  const delta=q.clone().sub(p),dist=delta.length()
   zoom=T.MathUtils.damp(zoom,aiming?1:0,15,dt)
   lower=T.MathUtils.damp(lower,rolling?.46:pose.crouch?.31:0,12,dt)
   const length=T.MathUtils.lerp([3.6,4.8,2.35][range],1.55,zoom) + (rolling?Math.sin(pose.roll*Math.PI)*.75:0)
@@ -260,14 +254,27 @@ export function foot(scene,car,keys,canvas,notify,sound){
   camera.position.copy(p).addScaledVector(dir,-length).addScaledVector(side,.74-.24*zoom).setY(p.y+1.92-lower-(pitch+recoil)*length)
   camera.lookAt(p.clone().addScaledVector(dir,13).setY(p.y+1.22-lower+13*Math.tan(pitch+recoil)))
   const ray=camera.getWorldDirection(new T.Vector3())
-  const eligible=!rolling&&!striking&&!keys.has('c')&&(peer.root.visible||!fallen)&&dist<58&&target.root.visible&&sight(p,q)
-  const aim=eligible&&sightline(camera.position,ray,q)
+  const candidates=bot.root.visible?(fallen?[]:[bot]):targets
+  const near=candidates.filter(t=>p.distanceTo(t.root.position)<58&&sight(p,t.root.position))
+   .sort((a,b)=>p.distanceToSquared(a.root.position)-p.distanceToSquared(b.root.position))
+  function pick(){
+   if(rolling||striking||keys.has('c'))return null
+   for(const target of near){
+    const point=sightline(camera.position,ray,target.root.position)
+    if(point)return {target,point}
+   }
+   return null
+  }
+  const aim=pick()
   const spread=gun.spread(aiming,pose,p.y>0)
   reticle.classList.toggle('lock',!!aim)
   const gap=3+spread*canvas.clientHeight/(2*Math.tan(camera.fov*Math.PI/360))
   reticle.style.setProperty('--gap',Math.min(42,gap)+'px')
   cool-=dt;hero.flash.visible=false
-  const contact=impact&&dist<1.58&&dir.dot(delta)>.55*dist&&target.root.visible&&sight(p,q)&&(peer.root.visible||!fallen)
+  const contact=impact&&near.find(t=>{
+   const delta=t.root.position.clone().sub(p),dist=delta.length()
+   return dist<1.58&&dir.dot(delta)>.55*dist
+  })
   const tapped=keys.delete('trigger')
   buffer=tapped&&!rolling&&!striking&&reloading<=0?.105:Math.max(0,buffer-dt)
   const shot=(buffer>0||keys.has('shoot'))&&!keys.has('c')&&!rolling&&!striking&&cool<=0&&reloading<=0&&ammo>0
@@ -279,16 +286,17 @@ export function foot(scene,car,keys,canvas,notify,sound){
    const angle=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random())*spread
    ray.addScaledVector(side,Math.cos(angle)*radius)
    ray.y+=Math.sin(angle)*radius;ray.normalize()
-   const point=eligible&&sightline(camera.position,ray,q)
-   landed=!!point
+   const result=pick(),point=result?.point
+   landed=result?.target
    const end=point||camera.position.clone().addScaledVector(ray,58)
    trace(p,end)
-   sound.shot(landed)
+   sound.shot(!!landed)
    camera.rotateX(gun.fire(aiming,pose.crouch))
    if(landed)marker.animate([{opacity:1,transform:'scale(1.35)'},{opacity:0,transform:'scale(.78)'}],230)
   }
   if(landed||contact){
-   if(peer.root.visible)send({hit:peerId,fist:contact})
+   const target=contact||landed
+   if(target!==bot)world.attack(target.id,!!contact)
    else{
     botHit=true;botHP-=20;bot.health.scale.x=botHP/100
     if(botHP<=0){
@@ -298,6 +306,7 @@ export function foot(scene,car,keys,canvas,notify,sound){
    }
   }
   if(bot.root.visible&&!fallen){
+   const q=bot.root.position,dist=q.distanceTo(p)
    bot.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z)
    enemyDelay-=dt
    if(enemyDelay<=0&&dist<35&&sight(q,p)){if(!shot)trace(q,p.clone().setY(p.y+1.25));bot.flash.visible=true;hurt(10);enemyDelay=1.5}
@@ -308,15 +317,15 @@ export function foot(scene,car,keys,canvas,notify,sound){
   else if(document.body.dataset.rollPhase)delete document.body.dataset.rollPhase
   document.body.dataset.motion=striking?'punch':rolling?'roll':state.fire?'shoot':state.reload?'reload':state.air?'jump':state.aim?'aim':state.crouch?'crouch':moving?(state.sprint?'sprint':'walk'):'idle'
   const botState={aim:true,fire:bot.flash.visible,hit:botHit,down:time<returnAt}
-  skins.step(dt,state,botState,peerState)
+  skins.step(dt,state,botState)
   hit=botHit=false
-  if(peerState)peerState.fire=peerState.hit=false
+
   const shooter=state.fire?hero:botState.fire?bot:null
   if(shooter?.muzzle&&line.visible){
    line.geometry.attributes.position.setXYZ(0,...shooter.muzzle.toArray())
    line.geometry.attributes.position.needsUpdate=true
   }
-  if(time-lastSend>100||state.fire||state.hit){send();lastSend=time}
+
   reticle.style.opacity=keys.has('c')||rolling||striking?'0':'1'
   if(keys.has('c')){
    camera.position.copy(p).addScaledVector(dir,3.25).setY(p.y+1.12)
@@ -325,7 +334,7 @@ export function foot(scene,car,keys,canvas,notify,sound){
   update()
   return {p,yaw}
  }
- return {drivePose,skins,toggle,leave,step,cycle(){range=(range+1)%3},get active(){return active}}
+ return {sync,drivePose,skins,toggle,leave,step,cycle(){range=(range+1)%3},get active(){return active}}
 }
 
 

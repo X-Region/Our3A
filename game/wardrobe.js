@@ -46,7 +46,8 @@ export function template(id){
  }).catch(err=>{cache.delete(id);throw err}))
  return cache.get(id)
 }
-function slot(actor){
+export const skinIds=Object.keys(catalogue)
+export function slot(actor){
  const base=actor.root.children.filter(o=>o!==actor.health&&o!==actor.flash)
  for(const o of base)o.visible=false
  const shadow=new T.Mesh(new T.CircleGeometry(.36,24),new T.MeshBasicMaterial({color:0x211c41,transparent:true,opacity:.32,depthWrite:false}))
@@ -69,6 +70,10 @@ function slot(actor){
     return true
    }catch(e){if(ticket===seq){wanted=null;if(!view)for(const o of base)o.visible=true}throw e}
   },
+  dispose(){
+   seq++;view?.root.removeFromParent();view?.dispose()
+   actor.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+  },
   get ready(){return !!view},
   get wanted(){return wanted},
   update(dt,state={}){
@@ -83,8 +88,8 @@ function slot(actor){
   }
  }
 }
-export function wardrobe(hero,bot,peer,notify){
- const player=slot(hero),target=slot(bot),other=slot(peer)
+export function wardrobe(hero,bot,notify){
+ const player=slot(hero),target=slot(bot)
  const key='our3a-local-skin'
  const saved=localStorage.getItem(key)
  let current=valid(saved)?saved:'deepseek',phase=0
@@ -97,7 +102,7 @@ export function wardrobe(hero,bot,peer,notify){
   if(!player.ready)notify("正在加载角色…")
   apply(target,'deepseek')
  }
- function remote(id){if(valid(id))apply(other,id)}
+
  function open(show,modal){
   show('选择角色','<div class="roster">'+Object.entries(catalogue).map(([id,label],i)=>
    '<button id="use'+i+'" data-skin="'+id+'" class="'+(current===id?'chosen':'')+'"><img src="/avatars/'+id+'.webp"><span>'+label+'</span></button>').join('')+
@@ -116,11 +121,11 @@ export function wardrobe(hero,bot,peer,notify){
   for(const btn of modal.querySelectorAll('[data-skin]'))btn.onclick=()=>choose(btn.dataset.skin)
   modal.querySelector('#original').onclick=()=>choose('deepseek')
  }
- return {open,start,remote,get ready(){return player.ready},get current(){return valid(current)?current:'deepseek'},step(dt,state,botState,peerState){
+ return {open,start,get ready(){return player.ready},get current(){return valid(current)?current:'deepseek'},step(dt,state,botState){
   if(player.ready)document.body.dataset.avatar=current
   player.update(dt,state)
   if(bot.root.visible)target.update(dt,botState)
-  if(peer.root.visible)other.update(dt,peerState)
+
  }}
 }
 

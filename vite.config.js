@@ -6,10 +6,15 @@ function serve(server,production){
  // Only direct requests to a loopback-bound local Vite server can skip sign-in.
  const host=(production?server.config.preview:server.config.server).host
  const local=process.env.OUR3A_REQUIRE_LOGIN!=='1'&&[undefined,'localhost','127.0.0.1','::1'].includes(host)
- server.middlewares.use(async(req,res,next)=>{
-  const test=local&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+ server.httpServer.prependListener('upgrade',req=>{
+  delete req.headers['x-our3a-preview']
+  if(req.url==='/api/world'&&localRequest(req))req.headers['x-our3a-preview']='1'
+ })
+ const localRequest=req=>local&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
    &&/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(req.headers.host||'')
    &&!Object.keys(req.headers).some(k=>k==='forwarded'||k.startsWith('x-forwarded-'))
+ server.middlewares.use(async(req,res,next)=>{
+  const test=localRequest(req)
   if(test&&req.url==='/api/auth/session'){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
    res.end(JSON.stringify({authenticated:true,local:true}));return
@@ -32,7 +37,7 @@ function serve(server,production){
  })
 }
 const api={target:'http://127.0.0.1:4180',changeOrigin:false}
-const proxy={'/api/auth':api,'/api/tasks':api,'/api/applications':api}
+const proxy={'/api/world':{...api,ws:true},'/api/auth':api,'/api/tasks':api,'/api/applications':api}
 export default defineConfig({
  server:{proxy},preview:{proxy},
  build:{target:'es2022',rollupOptions:{output:{manualChunks:{three:['three']}}}},

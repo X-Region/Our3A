@@ -224,3 +224,8 @@ body:is([data-motion=aim],[data-motion=shoot],[data-motion=reload]) #game :is(.p
 #gate>div{background:var(--paper);color:var(--ink);border:var(--key);border-radius:15px;box-shadow:7px 7px var(--ink),12px 12px var(--hot);padding:clamp(18px,4vw,36px);max-width:90vw}
 #gate h2{margin:20px 0 6px;font-style:italic;text-shadow:3px 3px var(--lime)}
 #gate a{display:inline-block;margin:8px 8px 0 0}
+#population{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;color:white;background:var(--ink);padding:8px 12px;border-radius:8px;font-size:13px;font-weight:900}
+#population:before{content:"";background:#ffb33b;border-radius:50%;width:8px;height:8px}
+#population[data-count]:before{background:#50efbc}
+.online-dot{position:absolute;display:block;width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px var(--ink);background:#205cfc;pointer-events:none;z-index:2}
+@media(max-width:850px){#population{position:absolute;top:calc(100% + 2px);right:14px;font-size:11px;padding:4px 8px}#game header{position:relative}}

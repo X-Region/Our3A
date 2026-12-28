@@ -148,11 +148,13 @@ function action(a){
  }
  if(a==='network')show('区块下载',network(blocks,received))
  if(a==='close')modal.close()
- if(a==='map')show('晴海市 · 街区地图','<div class="citymap">'+
+ if(a==='map'){show('晴海市 · 街区地图','<div class="citymap">'+
  blocks.map(b=>'<button class="pin '+(b.i===active?'current':'')+'" data-go="'+b.i+'">'+avatar(b.author)+'<b>'+b.name+'</b><small>@'+b.author+'</small></button>').join('')+
- '<i class="mapArrow" style="left:'+mapX+'%;top:'+mapZ+'%;transform:translate(-50%,-50%) rotate('+mapAngle+'rad)"></i></div><p>粉色箭头是你的位置，点选街区即可前往。</p>')
+ '<i class="mapArrow" style="left:'+mapX+'%;top:'+mapZ+'%;transform:translate(-50%,-50%) rotate('+mapAngle+'rad)"></i></div><p>粉色箭头代表你，蓝点代表其他玩家。点选街区前往。</p>')
+  game.markPlayers($('.citymap'))
+ }
  if(a==='creator')list(active,false)
- if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，S 制动 / 倒车，空格手刹，降至 10 km/h 以下按 F 下车，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>在同一浏览器再开一页并下车可双人训练。<br>L 点赞　G 打赏　X 重置车辆　N 音效开关</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>'+(localTest?'':' <button class="glass" data-do="logout">退出登录</button>'))
+ if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，S 制动 / 倒车，空格手刹，降至 10 km/h 以下按 F 下车，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>蓝点代表其他在线玩家。按 M 查看地图，前往同一区块会合。<br>L 点赞　G 打赏　X 重置车辆　N 音效开关</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>'+(localTest?'':' <button class="glass" data-do="logout">退出登录</button>'))
  if(a==='reset')go(active)
  if(a==='like'){
  if(state.likes.includes(active))return notify('已经赞过这个街区')
@@ -193,9 +195,10 @@ async function boot(){
   return
  }
  localTest=access.local===true
- const {drive}=await import('../engine/city.js')
+ const [{drive},{joinWorld}]=await Promise.all([import('../engine/city.js'),import('./world.js')])
+ const world=await joinWorld()
  $('#game').classList.remove('locked')
- game=drive($('#scene'),move,blocks,report,progress,notify)
+ game=drive($('#scene'),move,blocks,report,progress,notify,world)
  const pending=sessionStorage.getItem('our3a-destination')
  sessionStorage.removeItem('our3a-destination')
  if(location.hash==='#game'&&/^[0-8]$/.test(pending))go(Number(pending))

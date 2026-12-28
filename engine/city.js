@@ -7,7 +7,7 @@ import {challenge} from '../game/challenge.js'
 import {coupe} from '../game/coupe.js'
 import { summerSky, shops, summerStreet } from '../components/summer.js'
 import * as T from 'three'
-export function drive(canvas,onMove,index,report,progress,notify){
+export function drive(canvas,onMove,index,report,progress,notify,world){
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.15,480)
  scene.fog=new T.FogExp2(0xb5e2ff,.0063)
@@ -138,11 +138,12 @@ export function drive(canvas,onMove,index,report,progress,notify){
  let shadowX=Infinity,shadowZ=Infinity
  const keys=new Set()
  const body=chassis(),sound=effects(canvas)
- const player=foot(scene,car,keys,canvas,notify,sound)
+ const player=foot(scene,car,keys,canvas,notify,sound,world)
  let view=0
  let speed=0,yaw=0,id=4,prev=0,active=true
  function warp(n){player.leave();id=n;body.reset();speed=yaw=0;car.position.set((n%3-1)*96+2.4,0,(Math.floor(n/3)-1)*96+35);render(0)}
  function render(dt){
+  player.sync(dt)
   const fov=player.active&&keys.has("aim")?40:59+speed*.26
   if(camera.fov!==fov){camera.fov=T.MathUtils.damp(camera.fov,fov,14,dt);if(Math.abs(camera.fov-fov)<.05)camera.fov=fov;camera.updateProjectionMatrix()}
   if(player.active){
@@ -193,11 +194,14 @@ export function drive(canvas,onMove,index,report,progress,notify){
  }
  function loop(t){
   let dt=Math.min((t-prev)/1000,.066);prev=t
-  if(active&&(player.active||keys.size||Math.abs(speed)>.01||(!document.hidden&&t-lastFrame>66)))render(dt)
+  if(active&&(world.rows.size||player.active||keys.size||Math.abs(speed)>.01||(!document.hidden&&t-lastFrame>66)))render(dt)
   requestAnimationFrame(loop)
  }
- new ResizeObserver(resize).observe(canvas);warp(4);resize();requestAnimationFrame(loop)
- return {toggleSound:sound.toggle,skins:player.skins,keys,warp,cycle(){if(player.active)player.cycle();else view=(view+1)%3;render(0)},ride(){if(speed*3.6>10){notify('请减速至 10 km/h 以下再下车');return}
+ new ResizeObserver(resize).observe(canvas)
+ const [sx,sz]=world.spot||[96*(Math.floor(Math.random()*3)-1)+2.4,96*(Math.floor(Math.random()*3)-1)+25]
+ car.position.set(sx,0,sz)
+ resize();requestAnimationFrame(loop)
+ return {markPlayers:world.markPlayers,toggleSound:sound.toggle,skins:player.skins,keys,warp,cycle(){if(player.active)player.cycle();else view=(view+1)%3;render(0)},ride(){if(speed*3.6>10){notify('请减速至 10 km/h 以下再下车');return}
    body.reset(yaw);car.userData.suspension(body);sound.engine(null);speed=0;rally.stop();player.toggle();render(0)},race(){warp(4);rally.start()},stop:rally.stop,pause(v){active=!v;if(v){sound.engine(null);keys.clear();document.exitPointerLock?.()}}}
 }
 
