@@ -4,6 +4,12 @@ Path('dist/previews').mkdir(exist_ok=True)
 with sync_playwright() as api:
  b=api.chromium.launch(args=['--enable-unsafe-swiftshader'])
  p=b.new_page(viewport=dict(width=1120,height=800))
+ p.context.grant_permissions(['clipboard-read','clipboard-write'])
+ def check_copy(command):
+  p.locator('#copyJob').click()
+  p.wait_for_function("()=>document.querySelector('#copyJob').textContent.includes('已复制')")
+  copied=p.evaluate("navigator.clipboard.readText()")
+  assert command in copied and copied.splitlines()==p.locator('#jobs textarea').input_value().splitlines()
  p.on('console',lambda m:print(m.text[:160]) if m.type=='error' else None)
  p.goto('http://127.0.0.1:4173/',wait_until='networkidle')
  p.get_by_text('加入建设',exact=False).first.click()
@@ -15,11 +21,13 @@ with sync_playwright() as api:
  assert p.locator('[data-slot]').count()==9
  for button in p.locator('[data-state=done]').all():
   button.click()
+  check_copy('claim auto')
   assert '/pull/' in p.locator('#jobs a[href*="/pull/"]').get_attribute('href')
  if p.locator('[data-state=open]').count():
   slot=p.locator('[data-state=open]').first
   n=slot.get_attribute('data-slot')
   slot.click()
+  check_copy('claim 0'+n)
   p.locator('#login').fill('test')
   p.keyboard.press('m')
   assert p.locator('#login').input_value()=='testm'
@@ -45,4 +53,3 @@ with sync_playwright() as api:
  p.locator('#construction').scroll_into_view_if_needed()
  assert p.evaluate("document.querySelector('#jobs').scrollWidth<=document.querySelector('#jobs').clientWidth")
  b.close()
-

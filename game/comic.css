@@ -169,3 +169,9 @@ body:is([data-motion=enter],[data-motion=exit],[data-motion=down]) :is(#reticle,
  #jobs .jobgrid small{font-size:11px}
  #jobs .jobinfo{border:0;border-top:2px dashed #9293aa;padding:15px 0 0}
 }
+#jobs #copyJob{display:block;width:100%;padding:14px 6px;font-size:clamp(14px,1.6vw,18px);transform:none}
+#jobs #copyJob:disabled{background:#dedee7;color:#53546a;cursor:default}
+#jobs #jobHint{margin:12px 0 8px}
+#jobs #releaseJob{margin-top:12px}
+#jobs #owner{overflow-wrap:anywhere}
+#jobs a{white-space:nowrap}
