@@ -1,0 +1,142 @@
+import {construction} from './construction.js'
+import {drive} from '../engine/city.js'
+import {network} from './network.js'
+const index=await fetch('/districts/index.json.br').then(r=>r.json())
+const $=q=>document.querySelector(q)
+const authors=[...new Set(index.map(d=>d.author))]
+const state=JSON.parse(localStorage.getItem('our3a-local-v2')||'null')||{cash:1280,likes:[],tips:{}}
+const blocks=index.map(b=>({...b,size:b.bytes/1024,like:[1799,2106,2203,1380,2386,1931,1866,2372,1238][b.i],tip:2030+b.i*723}))
+const received=new Map()
+function report(i,n){
+ received.set(i,n)
+ if(i===active)hud()
+}
+function progress(text,finished,pos){
+ $('#race').textContent=!text?'▶ 街区挑战':finished?text+' · 再跑':'×　'+text
+ $('#race').classList.toggle('racing',!!pos)
+ $('#target').hidden=!pos
+ if(pos)$('#target').style.cssText='left:'+(50+pos.x/2.88)+'%;top:'+(50+pos.z/2.88)+'%'
+}
+let mapX=50,mapZ=50,mapAngle=0,active=4,tab=0,timer,game
+const modal=$('dialog'),panel=$('#panel')
+const avatar=n=>{
+ const j=authors.indexOf(n)
+ return '<span class="avatar" style="background-position:'+j%3*50+'% '+Math.floor(j/3)*50+'%"></span>'
+}
+const likes=b=>b.like+Number(state.likes.includes(b.i)),tips=b=>b.tip+(state.tips[b.i]||0)
+const code=b=>'BAY / 0'+(b.i+1)
+function hud(){
+ let b=blocks[active]
+ $('#cash').textContent=state.cash.toLocaleString('en-US')
+ $('#network').textContent='BROTLI  /  '+(received.has(active)?received.get(active)?b.bytes+' B':'加载失败':'加载中')
+ $('#name').textContent=b.name;$('#code').textContent='HARBOR CITY　 /　 0'+(active+1)
+ $('#creator').innerHTML=avatar(b.author)+' @'+b.author+' <small> · '+b.model+' / '+b.agent+'　'+b.size.toFixed(3)+' KiB</small>'
+ $('#like').innerHTML=(state.likes.includes(active)?'♥ ':'♡ ')+likes(b).toLocaleString('en-US')
+ $('#like').classList.toggle('liked',state.likes.includes(active))
+}
+function move(i,v,x,z,yaw){
+ if(i!==active){active=i;hud()}
+ $('#speed').textContent=String(v).padStart(3,'0');$('#meter').style.width=Math.min(100,3+v/1.23)+'%'
+ mapX=50+x/2.88;mapZ=50+z/2.88;mapAngle=-yaw
+ $('#pointer').style.cssText='left:'+(50+x/2.88)+'%;top:'+(50+z/2.88)+'%;transform:translate(-50%,-50%) rotate('+(-yaw)+'rad)'
+}
+function notify(msg){
+ clearTimeout(timer);$('#toast').textContent=msg;$('#toast').style.display='block'
+ timer=setTimeout(()=>$('#toast').style.display='none',2100)
+}
+const labels=['区块榜','开发者榜','模型榜','Harness 榜','打赏收入榜','赞助榜']
+function board(){
+ $('#tabs').innerHTML=labels.map((n,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'selected':'')+'">'+n+'</button>').join('')
+ let money=tab>=4
+ $('#rule').textContent=(money?'按累计'+(tab===4?'收到':'送出')+'的金币排名':'按 Likes/KiB 排名 · 有效点赞总数 ÷ 区块下载总体积')+'　/　体积实测 · 社区数据模拟'
+ let data=Object.create(null)
+ for(const b of blocks){
+  let key=b[['name','author','model','agent','author','author'][tab]]
+  let r=data[key]??={key,items:[],l:0,s:0,t:0}
+  r.items.push(b);r.l+=likes(b);r.s+=b.size;r.t+=tab===5?340*(b.i+1):tips(b)
+ }
+ if(tab===5)data.me={key:'我',items:[],l:0,s:0,t:1280-state.cash}
+ const score=r=>money?r.t:r.l/r.s
+ $('#rows').innerHTML='<div class="row"><span>#</span><span>'+['区块 / 作者','开发者','模型','Harness','建设者','赞助者'][tab]+'</span><span>'+(tab?'作品数':'模型')+'</span><span>获赞</span><span>KiB</span><span>'+(money?'金币':'Likes/KiB')+'</span><span></span></div>'+
+ Object.values(data).sort((a,b)=>score(b)-score(a)).map((r,i)=>{
+ let b=r.items[0],idx=b?.i??-1
+ const link=tab===2||tab===3?'data-list':'data-user'
+ return '<div class="row"><span class="num">'+String(i+1).padStart(2,'0')+'</span><button class="identity" '+link+'="'+idx+'">'+(b&&link==='data-user'?avatar(b.author):'')+'<span>'+r.key+(!tab?'<small>@'+b.author+'</small>':'')+'</span></button><span>'+(tab?r.items.length:b.model)+'</span><span>'+r.l+'</span><span>'+r.s.toFixed(3)+'</span><strong class="score">'+(money?r.t.toLocaleString('en-US'):score(r).toFixed(1))+'</strong>'+(b?'<button '+(tab?link:'data-go')+'="'+idx+'">'+(tab?'作品':'前往')+' ↗</button>':'<span></span>')+'</div>'
+ }).join('')
+}
+function save(){localStorage.setItem('our3a-v1',JSON.stringify(state));hud();board()}
+function pause(){game?.pause(modal.open||scrollY>$('#game').offsetHeight*.57)}
+function show(title,body){
+ panel.innerHTML='<div class="micro">OUR3A　/　CITY CLUB</div><h2>'+title+'</h2>'+body
+ if(!modal.open)modal.showModal()
+ pause()
+}
+modal.onclose=pause
+function list(i,group){
+ const field=group?(tab===2?'model':'agent'):'author',key=blocks[i][field]
+ show(group?key:avatar(key)+' @'+key,'<p>共建作品　/　点击前往驾驶</p>'+blocks.filter(b=>b[field]===key).map(b=>'<button class="entry" data-go="'+b.i+'">'+b.name+'<small>♥ '+likes(b)+'　'+b.size+' KiB　↗</small></button>').join('')+(group?'':'<p>模拟作者 · 未关联真实 GitHub 账号</p>'))
+}
+function go(i){game?.stop();modal.close();window.scrollTo({top:0,behavior:'instant'});active=i;game?.warp(i);hud();pause()}
+function action(a){
+ if(a==='skin')game?.skins.open(show,modal,notify)
+ if(a==='view')game?.cycle()
+ if(a==='ride')game?.ride()
+ if(a==='race'){
+  if($('#race').classList.contains('racing'))game.stop()
+  else game?.race()
+ }
+ if(a==='network')show('区块下载',network(blocks,received))
+ if(a==='close')modal.close()
+ if(a==='map')show('晴海市 · 街区地图','<div class="citymap">'+
+ blocks.map(b=>'<button class="pin '+(b.i===active?'current':'')+'" data-go="'+b.i+'">'+avatar(b.author)+'<b>'+b.name+'</b><small>@'+b.author+'</small></button>').join('')+
+ '<i class="mapArrow" style="left:'+mapX+'%;top:'+mapZ+'%;transform:translate(-50%,-50%) rotate('+mapAngle+'rad)"></i></div><p>粉色箭头是你的位置，点选街区即可前往。</p>')
+ if(a==='creator')list(active,false)
+ if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，空格手刹，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>在同一浏览器再开一页并下车可双人训练。<br>L 点赞　G 打赏　X 重置车辆</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>')
+ if(a==='reset')go(active)
+ if(a==='join')construction(active,blocks,show,notify)
+ if(a==='like'){
+ if(state.likes.includes(active))return notify('已经赞过这个街区')
+ state.likes.push(active);save();notify('♥ 已点赞 · 作者获得 1 枚演示金币')
+ }
+ if(a==='tip')show(avatar(blocks[active].author)+' 打赏 @'+blocks[active].author,'<p>'+blocks[active].name+'　/　余额 '+state.cash+' 枚演示金币</p><div class="tipset">'+[1,5,10,50,100].map(n=>'<button data-tip="'+n+'">◆ '+n+'</button>').join('')+'</div><p>点击即赠送，仅保存在当前浏览器。</p>')
+}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button');if(!el)return
+ const d=el.dataset
+ if(d.do)action(d.do)
+ if(d.tab){tab=+d.tab;board()}
+ if(d.go)go(+d.go)
+ if(d.list)list(+d.list,true)
+ if(d.user&&+d.user>=0)list(+d.user,false)
+ if(d.tip){
+ const n=+d.tip;modal.close()
+ if(n>state.cash)return notify('金币不足')
+ state.cash-=n;state.tips[active]=(state.tips[active]||0)+n;save();notify('已打赏 '+n+' 枚演示金币')
+ }
+})
+hud();board()
+try{game=drive($('#scene'),move,blocks,report,progress,notify)}catch(e){console.error(e);$('#scene').insertAdjacentHTML('afterend','<p style="position:absolute;top:52%;width:100%;text-align:center">三维场景启动失败，请启用 WebGL 2 并刷新页面</p>')}
+window.addEventListener('scroll',pause)
+window.onblur=()=>game?.keys.clear()
+const key=e=>document.body.classList.contains('walking')&&e.key==='ArrowLeft'?'turnLeft':document.body.classList.contains('walking')&&e.key==='ArrowRight'?'turnRight':({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}[e.key.toLowerCase()]||e.key.toLowerCase())
+window.onkeydown=e=>{
+ let k=key(e)
+ if(modal.open){if(k==='m'&&!e.repeat&&$('.citymap'))modal.close();return}
+ if(document.body.classList.contains('walking')&&scrollY<innerHeight*.5&&!e.metaKey&&!e.altKey&&['tab','control','z'].includes(k)){
+  e.preventDefault()
+  if(!e.repeat)game?.keys.add(k==='tab'?'tab':'duck')
+  return
+ }
+ if(scrollY>innerHeight*.5||e.metaKey||(e.ctrlKey&&(!document.body.classList.contains("walking")||!["w","a","s","d","shift"," "].includes(k)))||e.altKey)return
+ if(['w','a','s','d',' ','shift','r','q','c','turnLeft','turnRight'].includes(k)){e.preventDefault();if(!e.repeat)game?.keys.add(k)}
+ if(!e.repeat)action(({x:'reset',m:'map',g:'tip',l:'like',t:'race',f:'ride',v:'view',k:'skin'})[k])
+}
+window.onkeyup=e=>{const k=key(e);if(document.body.classList.contains('walking')&&['r',' ','tab','q'].includes(k))return;game?.keys.delete(k)}
+for(const b of document.querySelectorAll('[data-key]')){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);game?.keys.add(b.dataset.key)}
+ b.onlostpointercapture=()=>game?.keys.delete(b.dataset.key)
+}
+
+
+
+

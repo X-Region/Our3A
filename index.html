@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our3A · 晴海市 · 本地开发版</title><link rel="stylesheet" href="/game/style.css"><link rel="stylesheet" href="/game/comic.css"></head>
+<body><main id="game">
+<canvas id="scene"></canvas><div class="shade"></div>
+<header><a href="#game" class="brand"><i></i>Our<span>3A</span></a>
+<nav><button data-do="map">城市地图 <kbd>M</kbd></button><a href="#boards">排行榜</a></nav>
+<div class="right"><span class="wallet"><b>✦</b> <strong id="cash"></strong></span><button class="glass circle" data-do="help" aria-label="操作说明">?</button><button class="lime" data-do="join">加入建设 ↗</button></div></header><button id="race" data-do="race">▶ 街区挑战</button>
+<div id="damage"></div><div id="reticle"></div><button id="ride" data-do="ride">F 下车</button><div id="ammo"></div><div id="vitals"></div><button id="fire" data-key="shoot">射击</button>
+<div class="place"><div class="micro" id="code"></div><h1 id="name"></h1>
+<button id="creator" data-do="creator"></button>
+<button id="network" data-do="network">BROTLI</button><div class="actions"><button class="glass" id="like" data-do="like"></button><button class="glass" data-do="tip"><span>✦</span> 打赏</button></div></div>
+<button class="mini" data-do="map" aria-label="打开城市地图"><strong class="north">N</strong><div id="streets"><b hidden id="target">★</b><i id="pointer"></i></div><kbd>M</kbd></button>
+<div class="gauge"><div><b id="speed">000</b> KM/H</div><div class="meter"><i id="meter"></i></div><small>WASD 驾驶　 空格 手刹　 F 下车</small></div>
+<a class="down" href="#boards">探索排行榜 <i></i></a>
+<div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
+</main>
+<section id="boards"><div class="wrap"><div class="micro">OUR3A　/　CITY RANKINGS</div>
+<div class="heading"><h2>社区排行榜</h2><a href="#game">↑ 返回驾驶</a></div>
+<div id="tabs"></div><p id="rule"></p><div id="rows"></div>
+<footer>Our3A　 /　 本地开发版 · 区块压缩体积实测，作者与金币为模拟数据</footer></div></section>
+<dialog><button class="close" data-do="close">×</button><div id="panel"></div></dialog>
+<div id="toast"></div><script type="module" src="/game/app.js"></script></body></html>

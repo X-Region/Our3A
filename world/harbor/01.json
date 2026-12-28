@@ -1,0 +1,31 @@
+{
+  "id": 0,
+  "name": "星港大道",
+  "author": "Riku",
+  "model": "GPT",
+  "agent": "Codex",
+  "scene": {
+    "seed": 801,
+    "facade": 0,
+    "accent": "#009fff",
+    "floors": [
+      4,
+      7,
+      3,
+      6,
+      9,
+      5,
+      8,
+      4,
+      7,
+      3,
+      6,
+      9,
+      5,
+      8,
+      4,
+      7
+    ],
+    "roof": 0
+  }
+}

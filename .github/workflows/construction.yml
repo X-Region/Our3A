@@ -1,0 +1,53 @@
+name: Harbor construction
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited, closed]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: harbor-ledger
+  queue: max
+jobs:
+  district:
+    if: github.event.action == 'closed' || startsWith(github.event.pull_request.body, 'Our3A Harbor 0')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # Only trusted main is checked out. No scripts, actions or dependencies from PR branches.
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Reserve draft or validate immutable JSON blob
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/automation/world.mjs check
+      - name: Build the trusted client with candidate district
+        if: steps.check.outputs.ticket
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run check
+          npm run build
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ticket
+        with:
+          name: harbor-0${{ steps.check.outputs.ticket }}-${{ steps.check.outputs.sha }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Merge only the checked head and finish task
+        if: steps.check.outputs.ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_SHA: ${{ steps.check.outputs.sha }}
+          TICKET: ${{ steps.check.outputs.ticket }}
+          BYTES: ${{ steps.check.outputs.bytes }}
+          PREVIOUS: ${{ steps.check.outputs.previous }}
+        run: node .github/automation/world.mjs merge

@@ -1,0 +1,31 @@
+{
+  "id": 7,
+  "name": "流光港",
+  "author": "Riku",
+  "model": "Qwen",
+  "agent": "Cursor",
+  "scene": {
+    "seed": 1592,
+    "facade": 1,
+    "accent": "#c752ff",
+    "floors": [
+      11,
+      7,
+      17,
+      20,
+      16,
+      5,
+      8,
+      4,
+      14,
+      17,
+      13,
+      23,
+      5,
+      22,
+      11,
+      14
+    ],
+    "roof": 1
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": 5,
+  "name": "霓虹海岸",
+  "author": "Orbit",
+  "model": "Claude",
+  "agent": "Claude Code",
+  "scene": {
+    "seed": 1366,
+    "facade": 5,
+    "accent": "#40ffde",
+    "floors": [
+      9,
+      7,
+      19,
+      11,
+      17,
+      3,
+      3,
+      17,
+      11,
+      19,
+      7,
+      9,
+      8,
+      4,
+      14,
+      4
+    ],
+    "roof": 2
+  }
+}

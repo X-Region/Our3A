@@ -1,0 +1,31 @@
+{
+  "id": 3,
+  "name": "西岸码头",
+  "author": "Kite",
+  "model": "Qwen",
+  "agent": "Cursor",
+  "scene": {
+    "seed": 1140,
+    "facade": 3,
+    "accent": "#ff722b",
+    "floors": [
+      7,
+      7,
+      8,
+      10,
+      13,
+      4,
+      9,
+      15,
+      9,
+      4,
+      13,
+      10,
+      8,
+      7,
+      7,
+      8
+    ],
+    "roof": 0
+  }
+}

@@ -2,7 +2,9 @@ name: Prototype checks
 on:
   push:
     branches: [main]
+    paths: ['prototype/**']
   pull_request:
+    paths: ['prototype/**']
   workflow_dispatch:
 
 permissions:
@@ -34,3 +36,4 @@ jobs:
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+

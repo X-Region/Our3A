@@ -1,0 +1,31 @@
+{
+  "id": 2,
+  "name": "海风广场",
+  "author": "Lumen",
+  "model": "Gemini",
+  "agent": "OpenCode",
+  "scene": {
+    "seed": 1027,
+    "facade": 2,
+    "accent": "#fff8cc",
+    "floors": [
+      6,
+      7,
+      11,
+      7,
+      6,
+      8,
+      13,
+      10,
+      10,
+      13,
+      8,
+      6,
+      7,
+      11,
+      7,
+      6
+    ],
+    "roof": 2
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": 6,
+  "name": "金棕榈街",
+  "author": "Momo",
+  "model": "Gemini",
+  "agent": "OpenCode",
+  "scene": {
+    "seed": 1479,
+    "facade": 0,
+    "accent": "#ffe22e",
+    "floors": [
+      10,
+      7,
+      18,
+      5,
+      6,
+      21,
+      12,
+      17,
+      17,
+      12,
+      21,
+      6,
+      5,
+      18,
+      7,
+      10
+    ],
+    "roof": 0
+  }
+}
