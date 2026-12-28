@@ -36,8 +36,6 @@ export function partners(show,modal){
   show(kind==='sponsor'?'登记赞助商':'登记友情链接',document.querySelector('#partner-form').innerHTML)
   const form=modal.querySelector('#registration'),fields=form.elements
   const img=form.querySelector('img'),status=form.querySelector('output'),submit=form.querySelector('button')
-  fields.file.required=kind==='sponsor'
-  form.querySelector('.optional').textContent=fields.file.required?'（必填）':'（选填）'
   fields.name.oninput=()=>form.querySelector('strong').textContent=fields.name.value.trim()||'展示预览'
   let logo=null
   fields.file.onchange=async()=>{

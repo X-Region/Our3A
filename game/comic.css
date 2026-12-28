@@ -243,7 +243,8 @@ body:is([data-motion=aim],[data-motion=shoot],[data-motion=reload]) #game :is(.p
 #support{padding-bottom:26px;border-bottom:1px dashed #ffffff68}
 #friends{flex-wrap:wrap}
 #friends a{border:1px solid #a6b6e3;background:#202949;padding:8px 13px;border-radius:8px;overflow-wrap:anywhere;max-width:100%}
-#friends img{width:64px;height:30px;object-fit:contain;background:white;border-radius:4px}
+#friends img{width:72px;height:44px;object-fit:contain;background:white;border-radius:7px;flex:none}
+#friends img[width="44"]{width:44px}
 #friends a:hover,#sponsors a:hover{background:var(--lime);color:var(--ink)}
 .footnote{flex-wrap:wrap;margin-top:32px;padding-top:19px;border-top:1px solid #ffffff40;font-size:13px;color:#cdd4eb}
 .footnote span{margin-right:auto}
