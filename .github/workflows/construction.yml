@@ -1,17 +1,19 @@
 name: Harbor construction
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited, closed]
+  workflow_run:
+    workflows: ['Harbor PR signal']
+    types: [completed]
+  issue_comment:
+    types: [created]
 permissions:
   contents: write
   pull-requests: write
 concurrency:
-  group: harbor-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  group: harbor-ledger
+  queue: max
 jobs:
   district:
-    if: github.event.action == 'closed' || startsWith(github.event.pull_request.body, 'Our3A Harbor 0')
+    if: github.event.workflow_run.conclusion == 'success' || (github.event.issue.pull_request && github.event.comment.body == '/harbor')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
