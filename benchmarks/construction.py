@@ -40,7 +40,7 @@ with sync_playwright() as api:
   item=index[job['n']-1]
   assert item['bytes']==job['bytes']
   p.locator('#construction a[href="#game"]').click()
-  p.wait_for_function("()=>scrollY===0")
+  p.wait_for_function("()=>Math.abs(document.querySelector('#game').getBoundingClientRect().top)<1")
   p.keyboard.press('m')
   p.locator('.pin').nth(job['n']-1).click()
   p.wait_for_function("path=>performance.getEntriesByType('resource').some(e=>e.name.endsWith(path))",arg=item['path'])

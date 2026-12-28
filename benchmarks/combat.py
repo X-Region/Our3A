@@ -9,7 +9,7 @@ with sync_playwright() as api:
  def start():
   p=ctx.new_page()
   p.on('pageerror',lambda e: errors.append(str(e)))
-  p.goto('http://127.0.0.1:4173',wait_until='networkidle')
+  p.goto('http://127.0.0.1:4173/#game',wait_until='networkidle')
   p.keyboard.press('f')
   p.wait_for_selector('body.walking')
   return p

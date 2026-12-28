@@ -1,11 +1,44 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our3A · 晴海市 · 本地开发版</title><link rel="stylesheet" href="/game/style.css"><link rel="stylesheet" href="/game/comic.css"></head>
-<body><main id="game">
+<body>
+<section id="intro" aria-labelledby="project-title">
+ <div class="wrap">
+  <div>
+   <div class="micro">OUR3A　/　开源共建计划</div>
+   <h1 id="project-title">人人可参与，<wbr>一起来开发属于我们的<span>"3A"大作！</span></h1>
+   <p>Our3A 是一款由玩家共同开发的浏览器开放世界游戏。你可以在城里开车、探索，也可以亲手建一条街。</p>
+   <p><b>参与者</b> 领取区块工单，把提示词交给 AI 助手，用代码建模，再通过 GitHub PR 提交作品。<br>
+   <b>中心组</b> 发布建设工单，设计玩法和规则，开发载具、战斗系统，维护游戏引擎。</p>
+   <div class="intro-links">
+    <a class="lime" href="#game">▶ 开始游戏</a>
+    <a class="glass" href="#construction">领取工单 ↓</a>
+    <button class="glass" data-do="apply">填写问卷，加入中心组 ↗</button>
+   </div>
+  </div>
+  <aside id="community"><strong>玩家 QQ 群</strong>
+   <div id="invite">入群码待发布</div>
+   <span>讨论游戏玩法<br>交流开发进度</span>
+  </aside>
+ </div>
+</section>
+<template id="survey">
+ <form id="application">
+  <p>告诉我们你想负责哪部分工作。中心组会通过你留下的联系方式与你沟通。</p>
+  <label>昵称<input name="nickname" required maxlength="40" autocomplete="nickname"></label>
+  <label>联系方式（QQ 或邮箱）<input name="contact" required maxlength="120"></label>
+  <label>希望参与的方向<select name="role"><option>玩法策划</option><option>引擎与渲染</option><option>角色与美术</option><option>网站与服务端</option><option>工单与社区运营</option><option>测试与体验优化</option><option>其他</option></select></label>
+  <label>你想做什么？可以介绍经验或附上作品链接<textarea name="plan" maxlength="600" required></textarea></label>
+  <label>每周可投入的时间<input name="availability" required maxlength="60" placeholder="例如，周末 4 小时"></label>
+  <label><input type="checkbox" name="consent" required> 同意将以上信息保存到项目服务器，仅供中心组招募使用。</label>
+  <button class="lime">提交报名</button><output role="alert"></output>
+ </form>
+</template>
+<main id="game">
 <canvas id="scene"></canvas><div class="shade"></div>
 <header><a href="#game" class="brand"><i></i>Our<span>3A</span></a>
 <nav><button data-do="map">城市地图 <kbd>M</kbd></button><a href="#boards">排行榜</a></nav>
 <div class="right"><span class="wallet"><b>✦</b> <strong id="cash"></strong></span><button class="glass circle" data-do="help" aria-label="操作说明">?</button><a class="lime" href="#construction">加入建设 ↓</a></div></header><button id="race" data-do="race">▶ 街区挑战</button>
 <div id="damage"></div><div id="reticle"></div><button id="ride" data-do="ride">F 下车</button><div id="ammo"></div><div id="vitals"></div><button id="fire" data-key="shoot">射击</button>
-<div class="place"><div class="micro" id="code"></div><h1 id="name"></h1>
+<div class="place"><div class="micro" id="code"></div><h2 id="name"></h2>
 <button id="creator" data-do="creator"></button>
 <button id="network" data-do="network">BROTLI</button><div class="actions"><button class="glass" id="like" data-do="like"></button><button class="glass" data-do="tip"><span>✦</span> 打赏</button></div></div>
 <button class="mini" data-do="map" aria-label="打开城市地图"><strong class="north">N</strong><div id="streets"><b hidden id="target">★</b><i id="pointer"></i></div><kbd>M</kbd></button>

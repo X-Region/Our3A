@@ -7,7 +7,7 @@ with sync_playwright() as api:
  p=b.new_page(viewport=dict(width=960,height=640))
  p.on('pageerror',lambda e:print(str(e)))
  p.on('console',lambda m:print(m.text[:150]) if m.type=='error' else None)
- p.goto('http://127.0.0.1:4173',wait_until='networkidle')
+ p.goto('http://127.0.0.1:4173/#game',wait_until='networkidle')
  p.keyboard.press('f')
  p.wait_for_selector('body[data-avatar=deepseek][data-motion=idle]')
  p.wait_for_timeout(550)

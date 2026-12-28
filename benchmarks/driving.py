@@ -5,7 +5,7 @@ with sync_playwright() as api:
  p=b.new_page(viewport=dict(width=860,height=560))
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto('http://127.0.0.1:4173/',wait_until="networkidle")
+ p.goto('http://127.0.0.1:4173/#game',wait_until="networkidle")
  p.keyboard.press('n')
  assert p.evaluate("localStorage.getItem('our3a-mute')")=='1'
  p.keyboard.press('n')

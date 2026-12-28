@@ -8,7 +8,7 @@ with sync_playwright() as api:
  errors=[]
  p.on("pageerror",lambda e: errors.append(str(e)))
  p.on("console",lambda m: errors.append(m.text[:300]) if m.type=="error" else None)
- p.goto("http://127.0.0.1:4173",wait_until="networkidle")
+ p.goto("http://127.0.0.1:4173/#game",wait_until="networkidle")
  def snap(n):
   p.screenshot(path=out/(n+'.png'))
  def packs():
@@ -21,7 +21,7 @@ with sync_playwright() as api:
  try:
   p.wait_for_function("document.querySelector('#race').textContent.includes('2/5')",timeout=45000)
   snap('challenge')
-  p.wait_for_function("document.querySelector('h1').textContent==='珊瑚湾'",timeout=25000)
+  p.wait_for_function("document.querySelector('#name').textContent==='珊瑚湾'",timeout=25000)
  finally:
   p.keyboard.up('w')
  p.locator('#network').click()
@@ -31,7 +31,7 @@ with sync_playwright() as api:
  p.keyboard.press('Escape')
  p.keyboard.press('m')
  p.locator('.pin').first.click()
- assert p.locator('h1').inner_text()=='星港大道'
+ assert p.locator('#name').inner_text()=='星港大道'
  p.locator('.down').click()
  p.wait_for_timeout(900)
  snap('board')

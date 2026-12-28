@@ -8,7 +8,7 @@ with sync_playwright() as api:
  errors=[]
  p.on('pageerror',lambda e: errors.append(str(e)))
  p.on('console',lambda m:errors.append(m.text[:150]) if m.type=='error' else None)
- p.goto('http://127.0.0.1:4173',wait_until='networkidle')
+ p.goto('http://127.0.0.1:4173/#game',wait_until='networkidle')
  def await_motion(name):
   p.wait_for_selector(f'body[data-motion={name}]',timeout=45000)
   print(name,flush=True)

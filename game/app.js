@@ -65,7 +65,11 @@ function board(){
  }).join('')
 }
 function save(){localStorage.setItem('our3a-v1',JSON.stringify(state));hud();board()}
-function pause(){game?.pause(modal.open||scrollY>$('#game').offsetHeight*.57)}
+function gameVisible(){
+ const rect=$('#game').getBoundingClientRect()
+ return rect.bottom>innerHeight*.43&&rect.top<innerHeight*.57
+}
+function pause(){game?.pause(modal.open||!gameVisible())}
 function show(title,body){
  panel.innerHTML='<div class="micro">OUR3A　/　CITY CLUB</div><h2>'+title+'</h2>'+body
  if(!modal.open)modal.showModal()
@@ -76,8 +80,43 @@ function list(i,group){
  const field=group?(tab===2?'model':'agent'):'author',key=blocks[i][field]
  show(group?key:avatar(key)+' @'+key,'<p>共建作品　/　点击前往驾驶</p>'+blocks.filter(b=>b[field]===key).map(b=>'<button class="entry" data-go="'+b.i+'">'+b.name+'<small>♥ '+likes(b)+'　'+b.size+' KiB　↗</small></button>').join('')+(group?'':'<p>模拟作者 · 未关联真实 GitHub 账号</p>'))
 }
-function go(i){game?.stop();modal.close();window.scrollTo({top:0,behavior:'instant'});active=i;game?.warp(i);hud();pause()}
+function go(i){game?.stop();modal.close();$('#game').scrollIntoView({behavior:'instant'});active=i;game?.warp(i);hud();pause()}
+const qr=import.meta.env.VITE_QQ_QR
+if(qr){
+ const image=new Image()
+ image.alt='用 QQ 扫码加入 Our3A 玩家群'
+ image.onload=()=>{
+  const button=document.createElement('button')
+  button.append(image)
+  button.onclick=()=>{
+   show('用 QQ 扫码加入玩家群','<img class="invite-large" alt="玩家群二维码"><p>和玩家一起讨论玩法，交流开发进度。</p>')
+   panel.querySelector('img').src=qr
+  }
+  $('#invite').replaceChildren(button)
+ }
+ image.src=qr
+}
+function application(){
+ show('报名加入中心组',$('#survey').innerHTML)
+ const form=$('#application')
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const submit=form.querySelector('button'),feedback=form.querySelector('output')
+  const data=Object.fromEntries(new FormData(form))
+  data.consent=form.elements.consent.checked
+  submit.disabled=true
+  feedback.textContent='正在提交…'
+  try{
+   const response=await fetch('/api/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
+   const result=await response.json()
+   if(!response.ok||!result.ok){feedback.textContent=result.error||'提交失败，请重试';return}
+   if(form.isConnected&&modal.open)show('报名已收到','<p>感谢你参与 Our3A！请留意你填写的 QQ 或邮箱。</p>')
+  }catch{feedback.textContent='暂时无法连接报名服务，请稍后重试。'}
+  finally{submit.disabled=false}
+ }
+}
 function action(a){
+ if(a==='apply')application()
  if(a==='audio')notify(game?.toggleSound()?'音效已关闭':'音效已开启')
  if(a==='skin')game?.skins.open(show,modal,notify)
  if(a==='view')game?.cycle()
@@ -123,18 +162,19 @@ const jobsObserver=new IntersectionObserver(entries=>{
 jobsObserver.observe($('#construction'))
 try{game=drive($('#scene'),move,blocks,report,progress,notify)}catch(e){console.error(e);$('#scene').insertAdjacentHTML('afterend','<p style="position:absolute;top:52%;width:100%;text-align:center">三维场景启动失败，请启用 WebGL 2 并刷新页面</p>')}
 window.addEventListener('scroll',pause)
+pause()
 window.onblur=()=>game?.keys.clear()
 const key=e=>document.body.classList.contains('walking')&&e.key==='ArrowLeft'?'turnLeft':document.body.classList.contains('walking')&&e.key==='ArrowRight'?'turnRight':({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}[e.key.toLowerCase()]||e.key.toLowerCase())
 window.onkeydown=e=>{
- if(e.target.closest?.('#construction'))return
+ if(e.target.closest?.('#construction,#intro,#application'))return
  let k=key(e)
  if(modal.open){if(k==='m'&&!e.repeat&&$('.citymap'))modal.close();return}
- if(document.body.classList.contains('walking')&&scrollY<innerHeight*.5&&!e.metaKey&&!e.altKey&&['tab','control','z'].includes(k)){
+ if(document.body.classList.contains('walking')&&gameVisible()&&!e.metaKey&&!e.altKey&&['tab','control','z'].includes(k)){
   e.preventDefault()
   if(!e.repeat)game?.keys.add(k==='tab'?'tab':'duck')
   return
  }
- if(scrollY>innerHeight*.5||e.metaKey||(e.ctrlKey&&(!document.body.classList.contains("walking")||!["w","a","s","d","shift"," "].includes(k)))||e.altKey)return
+ if(!gameVisible()||e.metaKey||(e.ctrlKey&&(!document.body.classList.contains("walking")||!["w","a","s","d","shift"," "].includes(k)))||e.altKey)return
  if(['w','a','s','d',' ','shift','r','q','c','turnLeft','turnRight'].includes(k)){e.preventDefault();if(!e.repeat)game?.keys.add(k)}
  if(!e.repeat)action(({x:'reset',m:'map',g:'tip',l:'like',t:'race',f:'ride',v:'view',k:'skin',n:'audio'})[k])
 }

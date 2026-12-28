@@ -4,7 +4,7 @@ with sync_playwright() as api:
  p=b.new_page()
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto('http://127.0.0.1:4173',wait_until='networkidle')
+ p.goto('http://127.0.0.1:4173/#game',wait_until='networkidle')
  assert not p.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('.glb'))")
  p.keyboard.press('k')
  assert p.locator('input[type=file]').count()==0
