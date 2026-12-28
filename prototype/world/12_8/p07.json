@@ -1,0 +1,14 @@
+{
+  "id": "p07",
+  "type": "qilou",
+  "x": 8000,
+  "z": 4800,
+  "width": 1800,
+  "depth": 1600,
+  "turn": 1,
+  "floors": 6,
+  "bays": 5,
+  "wall": "cream",
+  "awning": "green",
+  "seed": 708
+}
