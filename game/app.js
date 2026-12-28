@@ -78,6 +78,7 @@ function list(i,group){
 }
 function go(i){game?.stop();modal.close();window.scrollTo({top:0,behavior:'instant'});active=i;game?.warp(i);hud();pause()}
 function action(a){
+ if(a==='audio')notify(game?.toggleSound()?'音效已关闭':'音效已开启')
  if(a==='skin')game?.skins.open(show,modal,notify)
  if(a==='view')game?.cycle()
  if(a==='ride')game?.ride()
@@ -91,7 +92,7 @@ function action(a){
  blocks.map(b=>'<button class="pin '+(b.i===active?'current':'')+'" data-go="'+b.i+'">'+avatar(b.author)+'<b>'+b.name+'</b><small>@'+b.author+'</small></button>').join('')+
  '<i class="mapArrow" style="left:'+mapX+'%;top:'+mapZ+'%;transform:translate(-50%,-50%) rotate('+mapAngle+'rad)"></i></div><p>粉色箭头是你的位置，点选街区即可前往。</p>')
  if(a==='creator')list(active,false)
- if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，空格手刹，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>在同一浏览器再开一页并下车可双人训练。<br>L 点赞　G 打赏　X 重置车辆</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>')
+ if(a==='help')show('操作指南','<p><b>K 试装　 F 上下车　 V 切换镜头　 M 地图</b><br>驾驶 · WASD 行驶，S 制动 / 倒车，空格手刹，降至 10 km/h 以下按 F 下车，C 回看，T 挑战<br>步行 · WASD 移动，Shift 跑，空格跳，Ctrl 或 Z 潜行，← → 转向，按住 C 看正面<br>射击 · 点击画面锁定鼠标，右键瞄准，左键射击，R 换弹，Q 近身出拳。Tab 持枪或收枪，按住右键配合方向键和空格翻滚。Esc 释放鼠标。触屏拖动转向。<br>在同一浏览器再开一页并下车可双人训练。<br>L 点赞　G 打赏　X 重置车辆　N 音效开关</p><button class="lime" data-do="reset">重置车辆</button> <button class="lime" data-do="skin">角色试装 K</button>')
  if(a==='reset')go(active)
  if(a==='like'){
  if(state.likes.includes(active))return notify('已经赞过这个街区')
@@ -135,7 +136,7 @@ window.onkeydown=e=>{
  }
  if(scrollY>innerHeight*.5||e.metaKey||(e.ctrlKey&&(!document.body.classList.contains("walking")||!["w","a","s","d","shift"," "].includes(k)))||e.altKey)return
  if(['w','a','s','d',' ','shift','r','q','c','turnLeft','turnRight'].includes(k)){e.preventDefault();if(!e.repeat)game?.keys.add(k)}
- if(!e.repeat)action(({x:'reset',m:'map',g:'tip',l:'like',t:'race',f:'ride',v:'view',k:'skin'})[k])
+ if(!e.repeat)action(({x:'reset',m:'map',g:'tip',l:'like',t:'race',f:'ride',v:'view',k:'skin',n:'audio'})[k])
 }
 window.onkeyup=e=>{const k=key(e);if(document.body.classList.contains('walking')&&['r',' ','tab','q'].includes(k))return;game?.keys.delete(k)}
 for(const b of document.querySelectorAll('[data-key]')){

@@ -7,9 +7,10 @@ test('unarmed strikes need range and facing, five contacts knock down the oppone
  const noop=()=>{}
  const elements=new Map()
  const dom={
+  createElement:()=>({animate:noop}),
   body:{classList:{add:noop,remove:noop},dataset:{}},addEventListener:noop,
   querySelector(id){
-   if(!elements.has(id))elements.set(id,{animate:noop,style:{},classList:{toggle:noop}})
+   if(!elements.has(id))elements.set(id,{animate:noop,append:noop,style:{setProperty:noop},classList:{toggle:noop}})
    return elements.get(id)
   }
  }
@@ -21,7 +22,7 @@ test('unarmed strikes need range and facing, five contacts knock down the oppone
  }
  const keys=new Set(),scene=new Scene(),car=new Group(),camera=new PerspectiveCamera()
  car.userData.door=noop
- const player=foot(scene,car,keys,{addEventListener:noop},noop)
+ const player=foot(scene,car,keys,{addEventListener:noop,clientHeight:600},noop,{shot:noop,reload:noop})
  player.toggle()
  const tick=n=>{for(let i=0;i<n;i++)player.step(1/60,camera)}
  const punch=()=>{keys.add('q');tick(35)}

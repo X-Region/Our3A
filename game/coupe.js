@@ -2,7 +2,16 @@ import * as T from 'three'
 
 // Bodywork is lofted from transverse sections, with painted facets and ink edges.
 export function coupe(scene,paint){
- const root=new T.Group();scene.add(root)
+ const frame=new T.Group(),root=new T.Group(),wheels=[],lights=[]
+ scene.add(frame);frame.add(root)
+ frame.userData=root.userData
+ frame.userData.suspension=s=>{
+  root.rotation.set(s.pitch,0,s.roll)
+  for(const hub of wheels){
+   hub.rotation.set(s.spin,hub.position.z<0?s.angle:0,0,'YXZ')
+  }
+  for(const lamp of lights)lamp.material.color.setHex(s.brake?0xfff5c4:0xff194a)
+ }
  const ink=0x161934, cherry=0xed1e4c
  const hinge=new T.Group()
  hinge.position.set(1.04,0,-1.03)
@@ -17,6 +26,7 @@ export function coupe(scene,paint){
   const parent=door?hinge:root
   if(door)geometry.translate(-hinge.position.x,0,-hinge.position.z)
   parent.add(new T.Mesh(geometry,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:glass,opacity:glass?.42:1,depthWrite:!glass})))
+  if(color===0xff194a)lights.push(parent.children.at(-1))
   if(edge)parent.add(new T.LineLoop(geometry.clone().setIndex(null),new T.LineBasicMaterial({color:ink})))
  }
  function box(x,y,z,w,h,d,color){
@@ -61,10 +71,12 @@ export function coupe(scene,paint){
    box(s*.36,y+.007,z,.73,.013,.027,0x546291)
   }
   for(let a of [-1,1]){
+   const hub=new T.Group()
+   hub.position.set(s*.997,.38,a*1.46);frame.add(hub);wheels.push(hub)
    const tire=new T.Mesh(new T.CylinderGeometry(.374,.374,.283,24),new T.MeshBasicMaterial({color:0x10132c}))
-   tire.rotation.z=Math.PI/2;tire.position.set(s*.997,.38,a*1.46);root.add(tire)
+   tire.rotation.z=Math.PI/2;hub.add(tire)
    const cap=new T.Mesh(new T.CylinderGeometry(.245,.245,.02,12),new T.MeshBasicMaterial({color:0x7c92b6}))
-   cap.rotation.z=Math.PI/2;cap.position.set(s*1.14,.38,a*1.46);root.add(cap)
+   cap.rotation.z=Math.PI/2;cap.position.x=s*.143;hub.add(cap)
   }
   box(s*1.123,1.02,-.69,.32,.106,.16,ink).rotation.z=s*.16
   box(s*1.19,1.075,-.69,.21,.052,.159,0xff4057)
@@ -87,6 +99,6 @@ export function coupe(scene,paint){
  vertexShader:`varying vec2 coord;void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 coord;void main(){vec2 p=abs(coord-.5);gl_FragColor=vec4(.055,.045,.17,.78*(1.-smoothstep(.32,.49,max(p.x,p.y*.92))));}`
  }))
- shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;root.add(shadow)
- return root
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;frame.add(shadow)
+ return frame
 }

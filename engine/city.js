@@ -1,3 +1,5 @@
+import {chassis} from '../game/chassis.js'
+import {effects} from '../game/effects.js'
 import {foot} from '../game/foot.js'
 import {stream} from './stream.js'
 import {build} from '../sdk/build.js'
@@ -135,12 +137,13 @@ export function drive(canvas,onMove,index,report,progress,notify){
  let lastFrame=0
  let shadowX=Infinity,shadowZ=Infinity
  const keys=new Set()
- const player=foot(scene,car,keys,canvas,notify)
+ const body=chassis(),sound=effects(canvas)
+ const player=foot(scene,car,keys,canvas,notify,sound)
  let view=0
  let speed=0,yaw=0,id=4,prev=0,active=true
- function warp(n){player.leave();id=n;speed=yaw=0;car.position.set((n%3-1)*96+2.4,0,(Math.floor(n/3)-1)*96+35);render(0)}
+ function warp(n){player.leave();id=n;body.reset();speed=yaw=0;car.position.set((n%3-1)*96+2.4,0,(Math.floor(n/3)-1)*96+35);render(0)}
  function render(dt){
-  const fov=player.active&&keys.has("aim")?40:59
+  const fov=player.active&&keys.has("aim")?40:59+speed*.26
   if(camera.fov!==fov){camera.fov=T.MathUtils.damp(camera.fov,fov,14,dt);if(Math.abs(camera.fov-fov)<.05)camera.fov=fov;camera.updateProjectionMatrix()}
   if(player.active){
    const {p,yaw}=player.step(dt,camera)
@@ -149,26 +152,25 @@ export function drive(canvas,onMove,index,report,progress,notify){
   }
   const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
   const throttle=axis('w','s')
-  speed+=throttle*dt*(speed*throttle<0?24:11)
-  speed*=Math.exp(-(keys.has(' ')?6:throttle?.32:1.2)*dt)
-  speed=T.MathUtils.clamp(speed,-10,34)
-  const steer=axis('a','d')
-  yaw+=steer*dt*1.42*Math.tanh(speed/5)
-  const p=car.position
+  const p=car.position,impact=body.impact
+  body.advance(dt,p,throttle,axis('a','d'),keys.has(' '))
+  speed=body.speed;yaw=body.yaw
   car.rotation.y=yaw
-  const x=p.x-speed*dt*Math.sin(yaw),z=p.z-speed*dt*Math.cos(yaw)
-  if(Math.max(Math.abs(x),Math.abs(z))>143 || (Math.abs(x-Math.round(x/96)*96)>8.7&&Math.abs(z-Math.round(z/96)*96)>8.7))speed*=-.24
-  else p.set(x,0,z)
-  player.drivePose(dt,steer)
+  car.userData.suspension(body)
+  if(body.impact>4&&impact<=4)sound.crash()
+  sound.engine(body,throttle&&!body.brake)
+  player.drivePose(dt,body.steer)
   rally.update(p,dt)
-  const look=yaw+(keys.has("c")?Math.PI:0)
+  const look=body.follow+(keys.has("c")?Math.PI:0)
   let dist=(camera.aspect<1?10.9:8.3)*[1,1.4,.8][view]+Math.abs(speed)*.035
     for(let r=2;r<dist;r+=.5){
     const cx=p.x+Math.sin(look)*r,cz=p.z+Math.cos(look)*r
     if(Math.abs(cx-Math.round(cx/96)*96)>13&&Math.abs(cz-Math.round(cz/96)*96)>13){dist=r;break}
   }
-  camera.position.set(p.x+Math.sin(look)*dist,[2.95,4.2,2.45][view],p.z+Math.cos(look)*dist)
-  camera.lookAt(p.x-Math.sin(look)*10,1.78,p.z-Math.cos(look)*10)
+  camera.position.set(p.x+Math.sin(look)*dist,[2.95,4.2,2.45][view]+Math.min(.18,body.impact*.012),p.z+Math.cos(look)*dist)
+  const ahead=look+body.rate*.16
+  camera.lookAt(p.x-Math.sin(ahead)*10,1.78,p.z-Math.cos(ahead)*10)
+  camera.rotateZ(body.roll*.32)
   display(p,yaw)
  }
  function display(p,yaw){
@@ -195,7 +197,8 @@ export function drive(canvas,onMove,index,report,progress,notify){
   requestAnimationFrame(loop)
  }
  new ResizeObserver(resize).observe(canvas);warp(4);resize();requestAnimationFrame(loop)
- return {skins:player.skins,keys,warp,cycle(){if(player.active)player.cycle();else view=(view+1)%3;render(0)},ride(){speed=0;rally.stop();player.toggle();render(0)},race(){warp(4);rally.start()},stop:rally.stop,pause(v){active=!v;if(v){keys.clear();document.exitPointerLock?.()}}}
+ return {toggleSound:sound.toggle,skins:player.skins,keys,warp,cycle(){if(player.active)player.cycle();else view=(view+1)%3;render(0)},ride(){if(speed*3.6>10){notify('请减速至 10 km/h 以下再下车');return}
+   body.reset(yaw);car.userData.suspension(body);sound.engine(null);speed=0;rally.stop();player.toggle();render(0)},race(){warp(4);rally.start()},stop:rally.stop,pause(v){active=!v;if(v){sound.engine(null);keys.clear();document.exitPointerLock?.()}}}
 }
 
 

@@ -1,3 +1,4 @@
+import {handling,sightline} from './handling.js'
 import {locomotion} from './locomotion.js'
 import * as T from 'three'
 
@@ -54,12 +55,15 @@ function sight(a,b){
  for(let i=1;i<n;i++)if(!free(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false
  return true
 }
-export function foot(scene,car,keys,canvas,notify){
+export function foot(scene,car,keys,canvas,notify,sound){
+ const gun=handling(),reticle=document.querySelector('#reticle')
+ const marker=document.createElement('i')
+ reticle.append(marker)
  const hero=actor(scene,0xffcc19),bot=actor(scene,0xff3155),peer=actor(scene,0x12e8ff)
  hero.health.visible=false
  const skins=wardrobe(hero,bot,peer,notify)
  const motion=locomotion()
- let zoom=0,lower=0
+ let zoom=0,lower=0,traceLife=0,buffer=0
  const p=hero.root.position,other=peer.root.position
  const channel=window.BroadcastChannel?new BroadcastChannel('our3a-duel-v1'):null
  const uid=crypto.randomUUID()
@@ -108,7 +112,7 @@ export function foot(scene,car,keys,canvas,notify){
    pos.set(p.x-15*Math.sin(a),0,p.z-15*Math.cos(a))
    if(free(pos.x,pos.z)&&sight(p,pos)){yaw=a;break}
   }
-  motion.reset(yaw);zoom=lower=0;state={}
+  traceLife=buffer=0;gun.reset();motion.reset(yaw);zoom=lower=0;state={}
   bot.health.scale.x=1
  }
  function leave(){
@@ -192,11 +196,14 @@ export function foot(scene,car,keys,canvas,notify){
  }
  window.addEventListener('mouseup',e=>keys.delete(e.button===2?'aim':'shoot'))
  canvas.onlostpointercapture=()=>{drag=null}
- const line=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffd531}))
+ const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xffd531}))
  line.frustumCulled=false;line.visible=false;scene.add(line)
  function trace(a,b){
-  line.geometry.dispose()
-  line.geometry=new T.BufferGeometry().setFromPoints([a.clone().setY(1.33),b.clone().setY(1.33)])
+  const pos=line.geometry.attributes.position
+  pos.setXYZ(0,a.x,a.y+1.33,a.z)
+  pos.setXYZ(1,b.x,b.y,b.z)
+  pos.needsUpdate=true
+  traceLife=.065;line.material.transparent=true;line.material.opacity=1
   line.visible=true
  }
  function step(dt,camera){
@@ -214,7 +221,9 @@ export function foot(scene,car,keys,canvas,notify){
    return {p,yaw}
   }
   const time=Date.now()
-  line.visible=false;bot.flash.visible=false
+  traceLife=Math.max(0,traceLife-dt)
+  line.visible=traceLife>0;line.material.opacity=traceLife/.065
+  bot.flash.visible=false
   peer.root.visible=time-lastSeen<3500
   if(peer.root.visible&&p.distanceToSquared(other)<.05&&uid>peerId){
    const angle=yaw+Math.PI
@@ -236,20 +245,49 @@ export function foot(scene,car,keys,canvas,notify){
   hero.root.rotation.y=facing
   phase=moving?phase+dt*(pose.sprint?16:10):0;hero.walk(phase)
   if((keys.delete('r')||ammo===0)&&!rolling&&!striking&&reloading<=0&&ammo<16)reloading=1.2
-  if(reloading>0){reloading-=dt;if(reloading<=0)ammo=16}
+  if(reloading>0){
+   const before=reloading
+   reloading-=dt
+   if(before>.93&&reloading<=.93||before>.32&&reloading<=.32)sound.reload()
+   if(reloading<=0)ammo=16
+  }
   const target=peer.root.visible?peer:bot,q=target.root.position
   const delta=q.clone().sub(p),dist=delta.length()
-  const aim=!rolling&&(peer.root.visible||!fallen)&&dir.dot(delta)>0&&Math.abs(side.dot(delta))<.65+dist*.026&&Math.abs(p.y+Math.tan(pitch)*dist)<1.3&&dist<58&&target.root.visible&&sight(p,q)
-  document.querySelector('#reticle').classList.toggle('lock',aim)
+  zoom=T.MathUtils.damp(zoom,aiming?1:0,15,dt)
+  lower=T.MathUtils.damp(lower,rolling?.46:pose.crouch?.31:0,12,dt)
+  const length=T.MathUtils.lerp([3.6,4.8,2.35][range],1.55,zoom) + (rolling?Math.sin(pose.roll*Math.PI)*.75:0)
+  const recoil=gun.advance(dt)
+  camera.position.copy(p).addScaledVector(dir,-length).addScaledVector(side,.74-.24*zoom).setY(p.y+1.92-lower-(pitch+recoil)*length)
+  camera.lookAt(p.clone().addScaledVector(dir,13).setY(p.y+1.22-lower+13*Math.tan(pitch+recoil)))
+  const ray=camera.getWorldDirection(new T.Vector3())
+  const eligible=!rolling&&!striking&&!keys.has('c')&&(peer.root.visible||!fallen)&&dist<58&&target.root.visible&&sight(p,q)
+  const aim=eligible&&sightline(camera.position,ray,q)
+  const spread=gun.spread(aiming,pose,p.y>0)
+  reticle.classList.toggle('lock',!!aim)
+  const gap=3+spread*canvas.clientHeight/(2*Math.tan(camera.fov*Math.PI/360))
+  reticle.style.setProperty('--gap',Math.min(42,gap)+'px')
   cool-=dt;hero.flash.visible=false
   const contact=impact&&dist<1.58&&dir.dot(delta)>.55*dist&&target.root.visible&&sight(p,q)&&(peer.root.visible||!fallen)
-  const shot=(keys.delete('trigger')||keys.has('shoot'))&&!rolling&&!striking&&cool<=0&&reloading<=0&&ammo>0
+  const tapped=keys.delete('trigger')
+  buffer=tapped&&!rolling&&!striking&&reloading<=0?.105:Math.max(0,buffer-dt)
+  const shot=(buffer>0||keys.has('shoot'))&&!keys.has('c')&&!rolling&&!striking&&cool<=0&&reloading<=0&&ammo>0
+  let landed=false
   if(shot){
-   ammo--;
-   cool=.22;hero.flash.visible=true
-   trace(p,aim?q:p.clone().addScaledVector(dir,45))
+   buffer=0;ammo--
+   cool=.22+(tapped||cool< -dt?0:cool)
+   hero.flash.visible=true
+   const angle=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random())*spread
+   ray.addScaledVector(side,Math.cos(angle)*radius)
+   ray.y+=Math.sin(angle)*radius;ray.normalize()
+   const point=eligible&&sightline(camera.position,ray,q)
+   landed=!!point
+   const end=point||camera.position.clone().addScaledVector(ray,58)
+   trace(p,end)
+   sound.shot(landed)
+   camera.rotateX(gun.fire(aiming,pose.crouch))
+   if(landed)marker.animate([{opacity:1,transform:'scale(1.35)'},{opacity:0,transform:'scale(.78)'}],230)
   }
-  if((shot&&aim)||contact){
+  if(landed||contact){
    if(peer.root.visible)send({hit:peerId,fist:contact})
    else{
     botHit=true;botHP-=20;bot.health.scale.x=botHP/100
@@ -262,10 +300,10 @@ export function foot(scene,car,keys,canvas,notify){
   if(bot.root.visible&&!fallen){
    bot.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z)
    enemyDelay-=dt
-   if(enemyDelay<=0&&dist<35&&sight(q,p)){trace(q,p);bot.flash.visible=true;hurt(10);enemyDelay=1.5}
+   if(enemyDelay<=0&&dist<35&&sight(q,p)){if(!shot)trace(q,p.clone().setY(p.y+1.25));bot.flash.visible=true;hurt(10);enemyDelay=1.5}
   }
   state={...pose,
-   air:p.y>0,jump,aim:aiming,pitch,fire:hero.flash.visible,reload:Math.max(0,reloading),hit}
+   air:p.y>0,jump,aim:aiming,pitch:pitch+recoil,fire:hero.flash.visible,reload:Math.max(0,reloading),hit}
   if(rolling)document.body.dataset.rollPhase=String(Math.round(pose.roll*100))
   else if(document.body.dataset.rollPhase)delete document.body.dataset.rollPhase
   document.body.dataset.motion=striking?'punch':rolling?'roll':state.fire?'shoot':state.reload?'reload':state.air?'jump':state.aim?'aim':state.crouch?'crouch':moving?(state.sprint?'sprint':'walk'):'idle'
@@ -279,13 +317,7 @@ export function foot(scene,car,keys,canvas,notify){
    line.geometry.attributes.position.needsUpdate=true
   }
   if(time-lastSend>100||state.fire||state.hit){send();lastSend=time}
-  zoom=T.MathUtils.damp(zoom,aiming?1:0,15,dt)
-  lower=T.MathUtils.damp(lower,rolling?.46:pose.crouch?.31:0,12,dt)
-  const length=T.MathUtils.lerp([3.6,4.8,2.35][range],1.55,zoom) + (rolling?Math.sin(pose.roll*Math.PI)*.75:0)
-  const recoil=state.fire?.026:0
-  camera.position.copy(p).addScaledVector(dir,-length).addScaledVector(side,.74-.24*zoom).setY(p.y+1.92-lower-(pitch+recoil)*length)
-  camera.lookAt(p.clone().addScaledVector(dir,13).setY(p.y+1.22-lower+13*Math.tan(pitch+recoil)))
-  document.querySelector('#reticle').style.opacity=keys.has('c')||rolling||striking?'0':'1'
+  reticle.style.opacity=keys.has('c')||rolling||striking?'0':'1'
   if(keys.has('c')){
    camera.position.copy(p).addScaledVector(dir,3.25).setY(p.y+1.12)
    camera.lookAt(p.x,p.y+1.02,p.z)

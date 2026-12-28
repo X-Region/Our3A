@@ -175,3 +175,11 @@ body:is([data-motion=enter],[data-motion=exit],[data-motion=down]) :is(#reticle,
 #jobs #releaseJob{margin-top:12px}
 #jobs #owner{overflow-wrap:anywhere}
 #jobs a{white-space:nowrap}
+.walking #reticle,.walking #reticle.lock{--gap:6px;width:4px;height:4px;border:0;background:currentColor;box-shadow:none;color:white;filter:drop-shadow(0 1px 1px #171429)}
+.walking #reticle.lock{color:#ff385c}
+#reticle:before,#reticle:after,#reticle i{content:'';position:absolute;inset:-1px;pointer-events:none}
+#reticle:before{width:2px;height:6px;left:2px;box-shadow:0 calc(-3px - var(--gap)) currentColor,0 calc(3px + var(--gap)) currentColor}
+#reticle:after{height:2px;width:6px;top:2px;box-shadow:calc(-3px - var(--gap)) 0 currentColor,calc(3px + var(--gap)) 0 currentColor}
+#reticle i{inset:-12px;opacity:0;background:linear-gradient(45deg,transparent 46%,white 47% 53%,transparent 54%),linear-gradient(-45deg,transparent 46%,white 47% 53%,transparent 54%);mask:radial-gradient(transparent 7px,black 8px)}
+#game .place,#game header,#game .mini{transition:opacity .18s}
+body:is([data-motion=aim],[data-motion=shoot],[data-motion=reload]) #game :is(.place,header,.mini){opacity:.12;pointer-events:none}
