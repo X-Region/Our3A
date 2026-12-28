@@ -37,7 +37,7 @@ function serve(server,production){
  })
 }
 const api={target:'http://127.0.0.1:4180',changeOrigin:false}
-const proxy={'/api/world':{...api,ws:true},'/api/auth':api,'/api/tasks':api,'/api/applications':api}
+const proxy={'/api/partners':api,'/api/world':{...api,ws:true},'/api/auth':api,'/api/tasks':api,'/api/applications':api}
 export default defineConfig({
  server:{proxy},preview:{proxy},
  build:{target:'es2022',rollupOptions:{output:{manualChunks:{three:['three']}}}},

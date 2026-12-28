@@ -1,3 +1,4 @@
+import {partners} from './partners.js'
 import {construction} from './construction.js'
 async function session(){
  try{
@@ -82,6 +83,7 @@ function show(title,body){
  pause()
 }
 modal.onclose=pause
+partners(show,modal)
 function list(i,group){
  const field=group?(tab===2?'model':'agent'):'author',key=blocks[i][field]
  show(group?key:avatar(key)+' @'+key,'<p>共建作品　/　点击前往驾驶</p>'+blocks.filter(b=>b[field]===key).map(b=>'<button class="entry" data-go="'+b.i+'">'+b.name+'<small>♥ '+likes(b)+'　'+b.size+' KiB　↗</small></button>').join('')+(group?'':'<p>模拟作者 · 未关联真实 GitHub 账号</p>'))
