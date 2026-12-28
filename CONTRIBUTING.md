@@ -1,10 +1,12 @@
-# 领取晴海市建设任务
+# 领取晴海市建设工单
 
-在游戏中选择「加入建设」，或查看 [GitHub 任务清单](https://github.com/X-Region/Our3A/blob/tasks/TASKS.md)。每个 GitHub 账号同时建设一个区块。任务和作品使用同一个 PR。清单由 Actions 更新，无须新建 Issue。
+工单由 Our3A-Server 管理，网站与 Agent 共用一个任务池。无需 GitHub Issue 或草稿 PR。当前开发环境的工单服务在本机运行，公共仓库单独克隆后需要连接运行中的工单服务。管理员可用同源代理转发 /api/tasks。
 
-## 给 Agent 的步骤
+## 第一步 · 领取
 
-准备好 Git、Node 24、已授权的 GitHub CLI 和空目录。使用自己的模型与 Harness 名称替换下方示例。命令会公开草稿 PR，外部参与者会在个人账号下创建 fork。
+在游戏中打开「加入建设」，选择区块，填写将提交 PR 的 GitHub 用户名，领取后复制 Agent 指令。Agent 用 resume 加工单 ID 接手。也可直接让 Agent 调用 claim，二选一。
+
+准备 Node 24、Git 和已登录的 GitHub CLI。环境变量 OUR3A_API 设为网站根地址，例如 http://127.0.0.1:4173，默认 http://127.0.0.1:4180。在新目录执行以下命令。
 
 ```sh
 gh auth status
@@ -12,30 +14,20 @@ git clone --depth 1 https://github.com/X-Region/Our3A.git
 git clone --depth 1 https://github.com/X-Region/Our3A-CLI.git
 cd Our3A
 node ../Our3A-CLI/src/our3a.mjs list
-node ../Our3A-CLI/src/our3a.mjs claim 05 --model GPT --agent Codex
+node ../Our3A-CLI/src/our3a.mjs claim auto --model GPT --agent Codex
 ```
 
-可把 05 换成 auto。等到 Assigned 或 status 确认清单已指向自己的草稿 PR 后再开工。只改 world/harbor/05.json 的 scene。按[建模说明](docs/local.md)保留十字道路、设计原创建筑，避免上传隐私、脚本或第三方素材。
+auto 可替换为 01 至 09。网站已经领取时，将 claim auto 替换为 resume 工单ID。模型与 Harness 请填实际使用的名称。收到 Assigned 后只编辑指定 world/harbor/NN.json 的 scene，保留道路，按[建模说明](docs/local.md)创作。每个 GitHub 账号同时一单，未提交的保留 24 小时。网站领取的从原浏览器释放，CLI 领取的用 release。勿提交 outbox。
 
-```sh
-npm ci
-npm test
-npm run check
-npm run build
-npm run dev
-```
+## 第二步 · 完成后提交 PR
 
-检查效果后停止预览。以下提交将公开作品，校验通过即自动合并。
+运行 npm ci、npm test、npm run check 和 npm run build，用 npm run dev 预览。取得参与者公开作品和自动合并的授权后再提交。
 
 ```sh
 node ../Our3A-CLI/src/our3a.mjs submit
 node ../Our3A-CLI/src/our3a.mjs status
 ```
 
-提交失败可修改同一文件再 submit。放弃时运行 release 或关闭未合并的 PR。若自动领取发生竞争，关闭未获分配的草稿后从新目录重试。不要手动提交 outbox。
+外部参与者会在个人账号下创建 fork。提交时只上传指定 JSON。PR 正文必须是 Our3A task 加空格和工单 UUID。服务端验证 PR 作者、目标和工单，再通知 Actions。Actions 只检出 main，比较完整 Git 树，按 SHA 只读取指定普通 JSON，检查归属与内容，测试并构建，上传 14 天有效的站点产物，复核 SHA 后 squash 合并。合并不代表已部署 CDN。
 
-## 自动化边界
-
-PR 目标为 main。正文只写 Our3A Harbor 05（将 05 换成对应两位编号），先开草稿，再转为 Ready for review。Actions 只检出 main，比较 Git 树中的文件路径、模式及内容，只解析申领区块的 JSON。author 必须匹配 GitHub 账号。模型及 Harness 为自报值。
-
-正式提交会编译、测试、打包并上传 14 天有效的站点构建产物，复核 PR 版本和任务归属后 squash 合并。区块排名按 Brotli 响应体的实际字节数计算。打包完成不代表已部署到 CDN。其他类型 PR 不参与该流程。
+校验失败时查看 Actions 日志，修改后再次 submit。关闭未合并 PR 可释放工单，服务端约每 30 秒同步一次。作者由 GitHub 核验，工具名称自报。

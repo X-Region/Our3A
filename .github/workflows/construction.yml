@@ -1,10 +1,7 @@
 name: Harbor construction
 on:
-  workflow_run:
-    workflows: ['Harbor PR signal']
-    types: [completed]
-  issue_comment:
-    types: [created]
+  repository_dispatch:
+    types: [our3a-district]
 permissions:
   contents: write
   pull-requests: write
@@ -13,7 +10,6 @@ concurrency:
   queue: max
 jobs:
   district:
-    if: github.event.workflow_run.conclusion == 'success' || (github.event.issue.pull_request && github.event.comment.body == '/harbor')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -25,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Reserve draft or validate immutable JSON blob
+      - name: Verify server ticket, PR identity and immutable JSON blob
         id: check
         env:
           GH_TOKEN: ${{ github.token }}

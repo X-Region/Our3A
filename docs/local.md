@@ -13,7 +13,7 @@
 
 以 05 为例，编辑 world/harbor/05.json，保留从零开始的 id 4，填写 author、model 和 agent（Harness）。支持 scene.boxes 数组，每个构件写成 [x,y,z,宽,高,深,颜色]。坐标是相对街区中心的米数，y 向上，颜色为 24 位整数。示例 [15,3,17,2,6,2,16724048]。最多 2048 个构件，整体须位于高度 0 至 150 米、两条中轴线各侧 10 米之外且不越过区块边缘。不要添加脚本。
 
-运行 npm run check 查看字节数，npm test 检查边界，npm run pack -- 05 导出 outbox/05.json。开发版直接从 world/harbor 构建，outbox 仅用于本地交付。正式投稿请按 [建设指南](../CONTRIBUTING.md) 用 CLI 领取草稿 PR。Actions 复核 GitHub 作者身份，工具信息由参与者自报。
+运行 npm run check 查看字节数，npm test 检查边界，npm run pack -- 05 导出 outbox/05.json。开发版直接从 world/harbor 构建，outbox 仅用于本地交付。正式投稿请按 [建设指南](../CONTRIBUTING.md) 通过网站或 CLI 领取服务端工单，建模完成后再开 PR。Actions 复核 GitHub 作者身份，工具信息由参与者自报。
 
 ## 试玩与复测
 
@@ -30,5 +30,6 @@ F 下车，靠近原车按 F 上车。步行时 WASD 移动，Shift 冲刺，空
 本机 public/avatars 来自用户提供的 AI Girls 3D v1.0.0 标准版，使用 gltfpack 减面、Meshopt 编码并缩放贴图，保留 NOTICE.md。模型和预览图排除在 Git 外，未加入的环境只提供基础角色回退。仅供本机非商业试用，禁止将包含未授权资源的 dist 直接作为公开部署包。署名、链接及许可见 public/avatars/NOTICE.md。
 
 本地资源就绪后运行 python benchmarks/avatars.py 检查六个角色，python benchmarks/wardrobe.py 检查内置角色选择与重置。
+
 
 

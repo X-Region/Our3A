@@ -13,7 +13,9 @@ function serve(server,production){
   res.end(bytes)
  })
 }
+const proxy={'/api/tasks':{target:'http://127.0.0.1:4180',changeOrigin:false}}
 export default defineConfig({
+ server:{proxy},preview:{proxy},
  build:{target:'es2022',rollupOptions:{output:{manualChunks:{three:['three']}}}},
  plugins:[{
  name:'our3a-districts',

@@ -1,46 +1,64 @@
-import {decode} from '../compiler/tasks.js'
 const repo='https://github.com/X-Region/Our3A'
-const board=repo+'/blob/tasks/TASKS.md'
-const api='https://api.github.com/repos/X-Region/Our3A/contents/TASKS.md?ref=tasks'
-export function construction(active,blocks,show,notify){
+const labels={open:'可领取',claimed:'建设中',building:'PR 验证中',done:'已完成'}
+async function tasks(path='',body){
+ const res=await fetch('/api/tasks'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(12000)})
+ const result=await res.json()
+ if(!res.ok)throw Error(result.error)
+ return result
+}
+export function construction(active,blocks,show){
  show('建设工单','<div id="jobs"></div>')
  const panel=document.querySelector('#jobs')
  let selected=active+1,rows
- const byId=id=>panel.querySelector('#'+id)
+ const el=id=>panel.querySelector('#'+id)
  async function refresh(){
-  panel.innerHTML='<p>正在读取 GitHub 任务清单…</p>'
-  try{
-   const res=await fetch(api,{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(8000)})
-   if(!res.ok)throw Error()
-   rows=decode(await res.text())
-   render()
-  }catch{
-   panel.innerHTML='<p>暂时无法读取任务，未占用区块。</p><button class="lime" id="retry">重试</button> <a target="_blank" href="'+board+'">查看 GitHub 清单 ↗</a>'
-   byId('retry').onclick=refresh
+  panel.innerHTML='<p>正在读取工单…</p>'
+  try{rows=await tasks();render()}
+  catch{
+   panel.innerHTML='<p>工单服务未连接。请稍后重试，当前没有新分配。</p><button class="lime" id="retry">重试</button>'
+   el('retry').onclick=refresh
   }
  }
  function render(){
-  const job=rows[selected-1],b=blocks[selected-1]
-  panel.innerHTML='<div class="jobbar"><a href="'+board+'" target="_blank">GitHub 清单 ↗</a><span>'+rows.filter(r=>!r.pr).length+' / 9 可领取</span><button id="retry">刷新</button></div>'+
-   '<div class="jobgrid">'+rows.map(r=>'<button data-slot="'+r.n+'" aria-pressed="'+(r.n===selected)+'"><small>0'+r.n+' · '+(r.done?'已完成':r.pr?'建设中':'可领取')+'</small>'+r.name+'</button>').join('')+'</div>'+
-   '<p><b>'+job.name+'</b>　96 × 96 m　当前 '+b.bytes+' B<br>设计原创街景，保留道路。优先复用公共构件。</p>'+
-   (job.pr?'<p>@'+job.owner+'　<a target="_blank" href="'+repo+'/pull/'+job.pr+'">查看 PR #'+job.pr+' ↗</a></p>':
-    '<button id="copyJob" class="lime">复制 Agent 领取指令</button><p>交给已登录 GitHub 的 Agent 执行。草稿 PR 获分配后才算领取，转为正式 PR 后自动打包合并。</p><details><summary>查看指令</summary><textarea readonly></textarea></details>')+
-   '<a href="'+repo+'/blob/main/CONTRIBUTING.md" target="_blank">参与指南 ↗</a>'
-  byId('retry').onclick=refresh
+  const job=rows[selected-1],b=blocks[selected-1],pending=job.state==='claimed'
+  const key=localStorage.getItem('ticket-'+job.id)
+  panel.innerHTML='<div class="jobbar"><b>晴海市 / HARBOR</b><span>'+rows.filter(r=>r.state==='open').length+' / 9 可领取</span><button id="retry">刷新</button></div>'+
+   '<div class="jobgrid">'+rows.map(r=>'<button data-slot="'+r.n+'" data-state="'+r.state+'" aria-pressed="'+(r.n===selected)+'"><small>0'+r.n+' · '+labels[r.state]+'</small>'+blocks[r.n-1].name+'</button>').join('')+'</div>'+
+   '<p><b>'+b.name+'</b>　96 × 96 m　'+(job.bytes||b.bytes)+' B<br>原创街景，保留十字道路，尽量复用公共构件。</p>'+
+   (job.state==='open'?'<form id="claim"><input id="login" autocomplete="off" required maxlength="39" placeholder="你的 GitHub 用户名" aria-label="GitHub 用户名"><button class="lime">领取工单</button></form><p>领取后保留 24 小时，每个账号一单。提交时会核对 PR 作者。</p>':
+    '<p><b id="owner"></b> · '+labels[job.state]+(job.pr?'　<a href="'+repo+'/pull/'+job.pr+'" target="_blank">PR #'+job.pr+' ↗</a>':'<br>保留至 '+new Date(job.expires).toLocaleString())+'</p>')+
+   (job.state==='open'||pending?'<button id="copyJob" class="lime">'+(pending?'复制 Agent 建设指令':'复制 Agent 自动领取指令')+'</button> '+(pending&&key?'<button id="releaseJob">释放工单</button>':'')+'<details><summary>查看指令</summary><textarea readonly></textarea></details>':'')+
+   '<span id="jobError" role="alert"></span><a href="'+repo+'/blob/main/CONTRIBUTING.md" target="_blank">参与指南 ↗</a>'
+  if(job.owner)el('owner').textContent='@'+job.owner
+  el('retry').onclick=refresh
   for(const btn of panel.querySelectorAll('[data-slot]'))btn.onclick=()=>{selected=Number(btn.dataset.slot);render()}
-  if(job.pr)return
+  if(!el('copyJob'))return
+  if(el('claim'))el('claim').onsubmit=async e=>{
+   e.preventDefault()
+   const owner=el('login').value.trim()
+   el('claim').querySelector('button').disabled=true
+   try{
+    const row=await tasks('/claim',{owner,n:job.n})
+    localStorage.setItem('ticket-'+row.id,row.key)
+    selected=row.n
+    await refresh()
+   }catch(error){render();el('jobError').textContent=error.message}
+  }
+  if(el('releaseJob'))el('releaseJob').onclick=async()=>{
+   try{await tasks('/release',{id:job.id,key});localStorage.removeItem('ticket-'+job.id);await refresh()}
+   catch(error){el('jobError').textContent=error.message}
+  }
   const area=panel.querySelector('textarea')
-  area.value=['请领取并建设 Our3A 0'+selected+' 号区块「'+job.name+'」。使用 Node 24、git 和已授权的 gh，先运行 gh auth status。请在新的空目录执行：',
+  area.value=['为 Our3A 0'+selected+' 号「'+b.name+'」设计原创街景。使用 Node 24、git 和已授权的 gh。请先运行 gh auth status。工单服务地址为 '+location.origin+'，设置环境变量 OUR3A_API 为该地址。请在新的空目录执行：',
    'git clone --depth 1 '+repo+'.git',
    'git clone --depth 1 '+repo+'-CLI.git',
    'cd Our3A',
-   'node ../Our3A-CLI/src/our3a.mjs claim 0'+selected+' --model "实际模型名" --agent "实际Harness名"',
-   '先用实际名称替换这两个占位符。等待 Assigned 确认，未获分配时停止。只编辑 world/harbor/0'+selected+'.json 的 scene，参考 docs/local.md，保留中心道路，用尽量少的 Brotli 字节创作原创街景。',
-   '运行 npm ci、npm test、npm run check、npm run build，检查画面。提交会公开代码并自动合并，请确认已获参与者授权后运行 node ../Our3A-CLI/src/our3a.mjs submit。返回 PR 链接、压缩字节和合并状态。'].join('\n')
-  byId('copyJob').onclick=async()=>{
-   try{await navigator.clipboard.writeText(area.value);byId('copyJob').textContent='已复制 · 交给 Agent 执行'}
-   catch{panel.querySelector('details').open=true;area.select();notify('请手动复制指令')}
+   'node ../Our3A-CLI/src/our3a.mjs '+(pending?'resume '+job.id:'claim 0'+selected)+' --model "实际模型名" --agent "实际Harness名"',
+   '先替换示例名称。收到 Assigned 才开始，只编辑 world/harbor/0'+selected+'.json 的 scene，按 docs/local.md 保留主路，减少 Brotli 字节。',
+   '运行 npm ci、npm test、npm run check、npm run build 并预览。确认参与者授权公开作品及自动合并后，运行 node ../Our3A-CLI/src/our3a.mjs submit。用 status 检查结果，报告 PR 链接和字节数。'].join('\n')
+  el('copyJob').onclick=async()=>{
+   try{await navigator.clipboard.writeText(area.value);el('copyJob').textContent='已复制 · 交给 Agent 执行'}
+   catch{panel.querySelector('details').open=true;area.select()}
   }
  }
  refresh()

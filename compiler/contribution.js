@@ -4,7 +4,7 @@ export function district(n){
  if(!Number.isInteger(n)||n<1||n>9)throw Error('Unknown Harbor ticket')
  return 'world/harbor/0'+n+'.json'
 }
-export function checkSubmission(n,login,old,raw,draft=false){
+export function checkSubmission(n,login,old,raw){
  if(Buffer.byteLength(raw)>256*1024)throw Error('Source exceeds 256 KiB')
  const next=JSON.parse(raw)
  if(Object.keys(next).sort().join()!=='agent,author,id,model,name,scene'||
@@ -12,7 +12,7 @@ export function checkSubmission(n,login,old,raw,draft=false){
  if(next.author!==login)throw Error('author must equal the PR author login')
  if(![next.agent,next.model].every(v=>typeof v==='string'&&v.trim()&&/^[\p{L}\d ._+-]{1,50}$/u.test(v)))throw Error('Set model and agent')
  const before=compile(old.scene),after=compile(next.scene)
- if(!draft&&before.equals(after))throw Error('No district scene change')
+ if(before.equals(after))throw Error('No district scene change')
  return {bytes:after.length,previous:before.length}
 }
 export function verifyTree(previous,next,part,last){

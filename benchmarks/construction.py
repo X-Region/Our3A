@@ -14,3 +14,4 @@ with sync_playwright() as api:
  p.locator('[data-slot="2"]').click()
  assert 'world/harbor/02.json' in p.locator('#jobs textarea').input_value()
  b.close()
+
