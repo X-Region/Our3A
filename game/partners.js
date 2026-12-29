@@ -22,7 +22,14 @@ export function partners(show,modal){
      const img=new Image()
      img.src=entry.logo;img.alt='';a.append(img)
     }
-    a.append(entry.name+' ↗')
+    const title=document.createElement('span')
+    title.textContent=entry.name
+    if(!sponsor){
+     const host=document.createElement('small')
+     host.textContent=url.hostname
+     title.append(host)
+    }
+    a.append(title,' ↗')
     footer.querySelector(sponsor?'#sponsors':'#friends').append(a)
    }
   }catch{

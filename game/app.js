@@ -96,29 +96,34 @@ function go(i){
   return
  }
  game.stop();modal.close();$('#game').scrollIntoView({behavior:'instant'});active=i;game?.warp(i);hud();pause()}
-const qr=import.meta.env.VITE_QQ_QR
-if(qr){
- const image=new Image()
- image.alt='用 QQ 扫码加入 Our3A 玩家群'
- image.onload=()=>{
-  const button=document.createElement('button')
-  button.append(image)
-  button.onclick=()=>{
-   show('用 QQ 扫码加入玩家群','<img class="invite-large" alt="玩家群二维码"><p>和玩家一起讨论玩法，交流开发进度。</p>')
-   panel.querySelector('img').src=qr
-  }
-  $('#invite').replaceChildren(button)
- }
- image.src=qr
+$('#invite button').onclick=()=>{
+ show('用 QQ 扫码加入玩家群','<div class="invite-large"></div><p>群号 540437853 · 讨论玩法，交流开发进度</p>')
+ panel.querySelector('.invite-large').append($('.qq-code').cloneNode(true))
+}
+$('#copy-group').onclick=async e=>{
+ const button=e.currentTarget
+ try{
+  await navigator.clipboard.writeText('540437853')
+  button.textContent='已复制群号'
+  setTimeout(()=>button.textContent='540437853 · 复制',1800)
+ }catch{show('手动复制群号','<p style="user-select:text">540437853</p>')}
 }
 function application(){
  show('报名加入中心组',$('#survey').innerHTML)
- const form=$('#application')
+ modal.scrollTop=0
+ const form=$('#application'),role=form.elements.role
+ role.onchange=()=>{
+  const coding=form.querySelector('#coding')
+  coding.hidden=role.value!=='玩法策划'
+  for(const field of coding.querySelectorAll('input,textarea'))field.disabled=coding.hidden
+ }
+ role.onchange()
  form.onsubmit=async e=>{
   e.preventDefault()
   const submit=form.querySelector('button'),feedback=form.querySelector('output')
   const data=Object.fromEntries(new FormData(form))
   data.consent=form.elements.consent.checked
+  if(data.programmed)data.programmed=form.elements.programmed.checked
   submit.disabled=true
   feedback.textContent='正在提交…'
   try{

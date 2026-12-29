@@ -8,7 +8,7 @@
    <p>Our3A 是一款由玩家共同开发的浏览器开放世界游戏。你可以在城里开车、探索，也可以亲手建一条街。</p>
    <p><b>参与者</b> 领取区块工单，把提示词交给 AI 助手，用代码建模，再通过 GitHub PR 提交作品。<br>
    <b>中心组</b> 发布建设工单，设计玩法和规则，开发载具、战斗系统，维护游戏引擎。</p>
-   <p>欢迎每一位有理想、有抱负的<strong>游戏策划</strong>和<strong>游戏客户端程序员</strong>加入我们，一起建设属于大家的游戏！</p>
+   <p>欢迎每一位有理想、有抱负的<strong>游戏策划</strong>和<strong>游戏客户端程序员</strong>加入我们，一起建设属于大家的游戏！<br>应聘玩法策划须有程序开发经验，能亲自编写代码验证玩法。</p>
    <div class="intro-links">
     <a class="lime" href="#game">▶ 开始游戏</a>
     <a class="glass" href="#construction">领取工单 ↓</a>
@@ -16,19 +16,37 @@
    </div>
   </div>
   <aside id="community"><strong>玩家 QQ 群</strong>
-   <div id="invite">入群码待发布</div>
-   <span>讨论游戏玩法<br>交流开发进度</span>
+   <div id="invite"><button aria-label="放大玩家群二维码"><span class="qq-code"><img src="/qq-540437853.png" alt="玩家 QQ 群二维码" decoding="async"></span></button></div>
+   <div><button id="copy-group" aria-label="复制群号 540437853">540437853 · 复制</button>
+   <span>讨论游戏玩法<br>交流开发进度</span></div>
   </aside>
  </div>
 </section>
 <template id="survey">
  <form id="application">
-  <p>告诉我们你想负责哪部分工作。中心组会通过你留下的联系方式与你沟通。</p>
-  <label>昵称<input name="nickname" required maxlength="40" autocomplete="nickname"></label>
-  <label>联系方式（QQ 或邮箱）<input name="contact" required maxlength="120"></label>
-  <label>希望参与的方向<select name="role"><option>玩法策划</option><option>引擎与渲染</option><option>角色与美术</option><option>网站与服务端</option><option>工单与社区运营</option><option>测试与体验优化</option><option>其他</option></select></label>
-  <label>你想做什么？可以介绍经验或附上作品链接<textarea name="plan" maxlength="600" required></textarea></label>
-  <label>每周可投入的时间<input name="availability" required maxlength="60" placeholder="例如，周末 4 小时"></label>
+  <div class="answers">
+   <label>姓名或昵称<input name="nickname" required maxlength="40" autocomplete="nickname"></label>
+   <label>联系方式（QQ 或邮箱）<input name="contact" required maxlength="120"></label>
+   <label>申请岗位<select name="role" required><option>玩法策划</option><option>游戏客户端程序员</option><option>引擎与渲染</option><option>角色与美术</option><option>网站与服务端</option><option>工单与社区运营</option><option>测试与体验优化</option><option>其他</option></select></label>
+   <label>每周可投入的时间<input name="availability" required maxlength="60" placeholder="例如，周末 4 小时"></label>
+  </div>
+  <fieldset><legend>教育背景</legend>
+   <div class="answers">
+    <label>学校或学习机构<input name="school" required maxlength="100" placeholder="自学可填「自学」"></label>
+    <label>学历及在读情况<input name="education" required maxlength="60" placeholder="如本科在读、硕士毕业或自学"></label>
+   </div>
+   <label>专业或学习方向<input name="major" required maxlength="100"></label>
+  </fieldset>
+  <fieldset><legend>项目与技能</legend>
+   <label>项目经历<textarea name="experience" required maxlength="600" placeholder="介绍一个代表项目、你的职责和完成的成果，可附作品链接。"></textarea></label>
+   <div id="coding">
+    <strong>玩法策划须有程序开发经验</strong>
+    <label>开发语言与工具<input name="stack" required maxlength="120" placeholder="例如 C#、Unity"></label>
+    <label>亲自编程实现的功能<textarea name="coding" required maxlength="600" placeholder="描述你写过的程序，如何实现关键逻辑，以及如何验证结果。"></textarea></label>
+    <label><input type="checkbox" name="programmed" required> 我有程序开发经验，以上内容为本人实际完成。</label>
+   </div>
+   <label>你打算为 Our3A 做什么？<textarea name="plan" maxlength="600" required></textarea></label>
+  </fieldset>
   <label><input type="checkbox" name="consent" required> 同意将以上信息保存到项目服务器，仅供中心组招募使用。</label>
   <button class="lime">提交报名</button><output role="alert"></output>
  </form>
@@ -69,7 +87,7 @@
  <div id="sponsors"></div>
  <p id="support">支持 Our3A 的服务器、带宽或开发资源，让更多人一起建设这座城市。</p>
  <div class="partner-heading"><h2>友情链接</h2><button class="glass" data-register="friend">＋ 登记友链</button></div>
- <div id="friends"><a href="https://www.goldbach.tech/?lang=zh#top" target="_blank" rel="noopener noreferrer"><img src="/components/goldbach-icon.svg" loading="lazy" alt="" width="44" height="44">Goldbach · 哥德巴赫猜想 ↗</a></div>
+ <div id="friends"><a href="https://www.goldbach.tech/?lang=zh#top" target="_blank" rel="noopener noreferrer"><img src="/components/goldbach-icon.svg" loading="lazy" alt="" width="44" height="44"><span>Goldbach · 哥德巴赫猜想<small>www.goldbach.tech</small></span> ↗</a></div>
  <p id="load-partners" role="status"></p>
  <div class="footnote"><span>Our3A　 /　 本地开发版 · 区块压缩体积实测，作者与金币为模拟数据</span>
  <a href="https://github.com/X-Region/Our3A" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="#intro">回到顶部 ↑</a></div>

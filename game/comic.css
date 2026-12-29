@@ -252,3 +252,20 @@ body:is([data-motion=aim],[data-motion=shoot],[data-motion=reload]) #game :is(.p
 .brand-preview img{width:40%;height:50px}
 #registration small{color:#525575}
 @media(max-width:600px){.footnote span{width:100%}.partner-heading button{padding:7px 10px;font-size:13px}#partners{padding:32px 16px}}
+
+#invite button{width:100%;padding:0;background:white;border:none;box-shadow:none;transform:none}
+.qq-code{display:block;position:relative;overflow:hidden;aspect-ratio:1;background:white}
+#invite .qq-code img,#panel .qq-code img{position:absolute;left:-16.875%;top:-73.4375%;width:133.75%;max-width:none;height:auto}
+#copy-group{display:block;margin:5px auto 8px;background:var(--lime);font-size:12px;padding:5px;border:2px solid var(--ink);border-radius:6px}
+dialog:has(#application){width:690px;max-height:90dvh;overscroll-behavior:contain}
+#application fieldset{min-width:0;margin:16px 0 0;padding:0;border:0;border-top:2px dashed #8489a2}
+#application legend{background:var(--lime);padding:3px 10px;font-weight:900;border:2px solid var(--ink);transform:rotate(-1deg)}
+#application .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+#application .answers label{margin:8px 0}
+#application textarea{height:74px}
+#coding{padding:12px;background:#fff0f3;border-left:4px solid var(--hot)}
+#coding strong{color:#a31539}
+#coding label:last-child{margin-bottom:0}
+#friends a{font-weight:750;transition:background .15s}
+#friends small{display:block;margin-top:4px;font-weight:400;opacity:.84}
+@media(max-width:720px){#invite{width:min(32vw,148px);flex:none}#application .answers{grid-template-columns:100%}#friends a{gap:9px;width:100%}#friends a span{flex:1}}
