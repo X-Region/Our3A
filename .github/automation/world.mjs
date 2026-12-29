@@ -15,9 +15,29 @@ async function api(path,method='GET',data){
 }
 const comment=(n,body)=>api('issues/'+n+'/comments','POST',{body})
 function output(k,v){appendFileSync(process.env.GITHUB_OUTPUT,k+'='+v+'\n')}
+// First-time forks may require approval for branch workflows. Independently
+// discover matching PRs on trusted main without executing fork workflows.
+async function discover(){
+ const res=await fetch('https://our3a.tech/api/tasks',{signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error('Work order service unavailable')
+ const jobs=await res.json()
+ for(const job of jobs.filter(j=>j.state==='building')){
+  const pr=await api('pulls/'+job.pr)
+  if(pr.state==='closed'||(!pr.draft&&pr.head.sha!==job.sha&&pr.body?.trim()==='Our3A task '+job.id))return job.pr
+ }
+ const active=jobs.filter(j=>j.state==='claimed')
+ if(!active.length)return
+ const prs=await api('pulls?state=open&base=main&per_page=100')
+ return prs.find(pr=>!pr.draft&&active.some(j=>j.owner===pr.user.login&&pr.body?.trim()==='Our3A task '+j.id))?.number
+}
 async function submission(final){
  const run=event.workflow_run
  let number=Number(event.inputs?.pr||run?.pull_requests?.[0]?.number)
+ if(process.env.GITHUB_EVENT_NAME==='schedule'){
+  number=final?Number(process.env.SCHEDULED_PR):await discover()
+  if(!number)return
+  if(!final)appendFileSync(process.env.GITHUB_ENV,'SCHEDULED_PR='+number+'\n')
+ }
  if(!number&&run){
   // Fork runs may omit pull_requests. Resolve the PR via GitHub, never via an artifact.
   const candidates=(await api('commits/'+run.head_sha+'/pulls')).filter(p=>

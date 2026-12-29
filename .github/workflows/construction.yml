@@ -1,5 +1,7 @@
 name: Harbor construction
 on:
+  schedule:
+    - cron: '6,16,26,36,46,56 * * * *'
   workflow_run:
     workflows: ["Harbor submission"]
     types: [completed]
@@ -17,7 +19,7 @@ concurrency:
   queue: max
 jobs:
   district:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
