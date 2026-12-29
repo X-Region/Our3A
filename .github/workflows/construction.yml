@@ -1,8 +1,14 @@
 name: Harbor construction
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review, edited, closed]
+  workflow_run:
+    workflows: ["Harbor submission"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        type: number
+        required: true
 permissions:
   contents: write
   pull-requests: write
@@ -11,7 +17,7 @@ concurrency:
   queue: max
 jobs:
   district:
-    if: startsWith(github.event.pull_request.body, 'Our3A task ')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

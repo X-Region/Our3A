@@ -16,11 +16,21 @@ async function api(path,method='GET',data){
 const comment=(n,body)=>api('issues/'+n+'/comments','POST',{body})
 function output(k,v){appendFileSync(process.env.GITHUB_OUTPUT,k+'='+v+'\n')}
 async function submission(final){
- const number=event.number
+ const run=event.workflow_run
+ let number=Number(event.inputs?.pr||run?.pull_requests?.[0]?.number)
+ if(!number&&run){
+  // Fork runs may omit pull_requests. Resolve the PR via GitHub, never via an artifact.
+  const candidates=(await api('commits/'+run.head_sha+'/pulls')).filter(p=>
+   p.base.repo.full_name===repo&&p.base.ref==='main'&&p.head.sha===run.head_sha&&p.head.repo?.id===run.head_repository?.id&&p.head.ref===run.head_branch)
+  if(candidates.length!==1)return
+  number=candidates[0].number
+ }
+ if(!Number.isSafeInteger(number)||number<1)throw Error('Invalid PR')
  const pr=await api('pulls/'+number)
+ if(pr.base.repo.full_name!==repo||pr.base.ref!=='main'||pr.user.type!=='User')return
  const ticket=pr.body?.trim().match(/^Our3A task ([0-9a-f-]{36})$/)?.[1]
- const login=pr.user.login,expected=event.pull_request.head.sha
- if(!ticket||pr.head.sha!==expected)throw Error('Invalid or outdated work order')
+ const login=pr.user.login,expected=run?.head_sha??pr.head.sha
+ if(!ticket||pr.head.sha!==expected)return
  async function report(phase,merged,bytes){
   const response=await fetch('https://our3a.tech/api/tasks/event',{
    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OUR3A_ACTION_KEY},
