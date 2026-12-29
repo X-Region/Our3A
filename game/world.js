@@ -42,6 +42,10 @@ export function joinWorld(){
     const msg=JSON.parse(e.data)
     if(msg.id){
      id=world.id=msg.id;retry=500;previous='';world.spot=msg.spot
+     if(Number.isInteger(msg.skin)&&skinIds[msg.skin]){
+      world.savedSkin=skinIds[msg.skin]
+      world.restoreSkin?.(world.savedSkin)
+     }
      resolve(world)
     }
     const solo=!rows.size
@@ -55,7 +59,7 @@ export function joinWorld(){
     if(msg.damage){world.hp=msg.hp;world.damage?.(msg.hp)}
     if(msg.kill)world.kill?.()
     if(badge.dataset.count!==String(rows.size+1)){
-     badge.dataset.count=rows.size+1;badge.textContent='在线 '+(rows.size+1)
+     badge.dataset.count=rows.size+1;badge.textContent='本房间 '+(rows.size+1)
     }
    }
    ws.onclose=()=>{

@@ -88,11 +88,16 @@ export function slot(actor){
   }
  }
 }
-export function wardrobe(hero,bot,notify){
+export function wardrobe(hero,bot,notify,world){
  const player=slot(hero),target=slot(bot)
  const key='our3a-local-skin'
- const saved=localStorage.getItem(key)
+ const saved=world?.savedSkin??localStorage.getItem(key)
  let current=valid(saved)?saved:'deepseek',phase=0
+ if(world)world.restoreSkin=id=>{
+  if(!valid(id)||current===id)return
+  current=id
+  if(player.wanted)apply(player,current)
+ }
  function apply(slot,id){
   if(slot.wanted===id)return
   slot.set(id).catch(()=>notify('角色加载失败，按 K 重试'))

@@ -31,7 +31,7 @@ export function city(){
   return {i,name,author,model,agent,path,bytes:bytes.length}
  })
  if(index.length!==9)throw Error('Harbor requires 9 districts')
- files.set('districts/index.json.br',brotliCompressSync(Buffer.from(JSON.stringify(index))))
+ files.set('districts/index.json.br',brotliCompressSync(Buffer.from(JSON.stringify(index.map(({author,...district})=>district)))))
  return {files,index}
 }
 

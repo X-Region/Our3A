@@ -6,13 +6,13 @@ async function tasks(path='',body){
  if(!res.ok)throw Error(result.error)
  return result
 }
-export function construction(active,blocks){
+export function construction(active,blocks,updateCredits,avatar){
  const panel=document.querySelector('#jobs')
  let selected=active+1,rows
  const el=id=>panel.querySelector('#'+id)
  async function refresh(){
   panel.innerHTML='<p>正在读取工单…</p>'
-  try{rows=await tasks();render()}
+  try{rows=await tasks();updateCredits(rows);render()}
   catch{
    panel.innerHTML='<p>工单服务未连接。请稍后重试，当前没有新分配。</p><button class="lime" id="retry">重试</button>'
    el('retry').onclick=refresh
@@ -34,7 +34,17 @@ export function construction(active,blocks){
    (resume?'<button id="releaseJob">释放工单</button>':'')+
    '<p id="jobHint">'+hint+'</p><details><summary>查看提示词</summary><textarea readonly aria-label="建设提示词"></textarea></details>'+
    '<span id="jobError" role="alert"></span><a href="'+repo+'/blob/main/CONTRIBUTING.md" target="_blank">参与指南 ↗</a></div>'
-  if(job.owner)el('owner').textContent='@'+job.owner
+  if(job.owner){
+   el('owner').textContent='@'+job.owner
+   if(b.author){
+    const link=document.createElement('a')
+    link.href='https://github.com/'+b.author
+    link.rel='noopener noreferrer';link.target='_blank'
+    link.innerHTML=avatar(b.author)
+    link.append('@'+b.author)
+    el('owner').replaceChildren(link)
+   }
+  }
   el('retry').onclick=refresh
   for(const btn of panel.querySelectorAll('[data-slot]'))btn.onclick=()=>{selected=Number(btn.dataset.slot);render()}
   if(el('claim'))el('claim').onsubmit=async e=>{

@@ -62,7 +62,7 @@ export function foot(scene,car,keys,canvas,notify,sound,world){
  reticle.append(marker)
  const hero=actor(scene,0xffcc19),bot=actor(scene,0xff3155)
  hero.health.visible=false
- const skins=wardrobe(hero,bot,notify)
+ const skins=wardrobe(hero,bot,notify,world)
  const motion=locomotion()
  let zoom=0,lower=0,traceLife=0,buffer=0
  const p=hero.root.position
