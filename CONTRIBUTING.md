@@ -38,4 +38,4 @@ node ../Our3A-CLI/src/our3a.mjs submit
 node ../Our3A-CLI/src/our3a.mjs status
 ```
 
-submit 将公开作品、账号、模型及 Harness，必要时创建公开 fork。请先确认同意公开及自动合并。不要自行 commit 或修改 PR 描述。通过验证后自动合并，官网按每小时第 17 分钟的定时发布任务检查更新。失败时查看 PR 的 Actions 日志，在原目录修正后重新 submit。未提交可在官网释放，已提交可关闭 PR。
+submit 将公开作品、账号、模型及 Harness，必要时创建公开 fork。请先确认同意公开及自动合并。不要自行 commit 或修改 PR 描述。通过验证后自动合并，官网约每 10 分钟检查更新。首次 fork 的通知若等待 GitHub 审批，主分支也会定时独立检查工单。定时任务可能因 GitHub 排队而延后。失败时查看 PR 的 Actions 日志，在原目录修正后重新 submit。未提交可在官网释放，已提交可关闭 PR。
