@@ -221,12 +221,24 @@ let localTest=false
 async function boot(){
  const access=await session()
  const gate=$('#gate')
+ const loginButton=gate.querySelector('.lime')
+ loginButton.textContent=access.provider==='zhihu'?'使用知乎登录':'使用 GitHub 登录'
  if(access.authenticated!==true){
   gate.querySelector('p').textContent=access.available?
-   (location.search.includes('login=failed')?'授权失败，请重新登录。':'登录后即可进入游戏，探索玩家共建的城市。'):
+   (new URLSearchParams(location.search).has('login')?'授权未完成或已过期，请重新登录。':'登录后即可进入游戏，角色外观和战绩会随账号保存。'):
    '登录服务暂未开放，你仍可浏览排行榜和建设工单。'
   gate.querySelector('.lime').hidden=!access.available
   return
+ }
+ if(access.login&&Number.isSafeInteger(access.githubId)){
+  const account=$('#account')
+  account.hidden=false
+  account.title='@'+access.login+' · 操作指南与退出登录'
+  const img=new Image()
+  img.alt='@'+access.login
+  img.referrerPolicy='no-referrer'
+  img.src='https://avatars.githubusercontent.com/u/'+access.githubId+'?s=80'
+  account.append(img)
  }
  localTest=access.local===true
  const [{drive},{joinWorld}]=await Promise.all([import('../engine/city.js'),import('./world.js')])
