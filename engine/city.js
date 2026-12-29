@@ -10,17 +10,20 @@ import * as T from 'three'
 export function drive(canvas,onMove,index,report,progress,notify,world){
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.15,480)
- scene.fog=new T.FogExp2(0xb5e2ff,.0063)
- scene.add(new T.HemisphereLight(0xfff7ff,0x8eb6ff,1.95))
- const light=new T.DirectionalLight(0xfff1d9,2.1)
- light.position.set(60,85,32);scene.add(light)
+ scene.fog=new T.FogExp2(0xb2dcff,.0058)
+ scene.add(new T.HemisphereLight(0xfff9fe,0xa9b9ff,1.84))
+ const light=new T.DirectionalLight(0xffe9c6,2.42)
+ light.position.set(62,78,-42);scene.add(light)
+ const bounce=new T.DirectionalLight(0xb2dbff,.53)
+ bounce.position.set(-48,20,62);scene.add(bounce)
  renderer.shadowMap.enabled=true
- renderer.shadowMap.type=T.PCFShadowMap
+ renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  light.castShadow=true
  light.shadow.mapSize.set(2048,2048)
  Object.assign(light.shadow.camera,{left:-68,right:68,top:68,bottom:-68,near:1,far:230})
- light.shadow.normalBias=.06;light.shadow.bias=-.0002
+ light.shadow.camera.updateProjectionMatrix()
+ light.shadow.normalBias=.035;light.shadow.bias=-.00012;light.shadow.intensity=.83
  scene.add(light.target)
  const sky=summerSky(paint);scene.add(sky)
  let seed=77
@@ -39,6 +42,10 @@ export function drive(canvas,onMove,index,report,progress,notify,world){
   return new T.MeshBasicMaterial({map})
  }
  const {facades,signs}=shops(paint,rand)
+ for(let i=0;i<facades.length;i++){
+  const {map}=facades[i]
+  facades[i]=new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.15})
+ }
  const tree=summerStreet({shape,paint,bright,diffuse,cube,rand,scene})
  const atlas=new T.TextureLoader().load(new URL('../components/crew.webp',import.meta.url).href,()=>{posters.forEach(m=>m.map.needsUpdate=true);render(0)})
  atlas.colorSpace=T.SRGBColorSpace
@@ -117,6 +124,9 @@ export function drive(canvas,onMove,index,report,progress,notify,world){
  let last=-1
  const rally=challenge(scene,progress)
  const car=coupe(scene,paint)
+ car.traverse(o=>{
+  if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}
+ })
  // Wind-borne petals near the camera, in world space so steering keeps parallax.
  const petals=new T.InstancedMesh(new T.PlaneGeometry(.105,.055),
    new T.MeshBasicMaterial({color:0xffabc9,side:T.DoubleSide}),240)
@@ -135,10 +145,11 @@ export function drive(canvas,onMove,index,report,progress,notify,world){
    petals.instanceMatrix.needsUpdate=true
  }
  let lastFrame=0
- let shadowX=Infinity,shadowZ=Infinity
+ let shadowX=Infinity,shadowZ=Infinity,lastShadow=-Infinity
  const keys=new Set()
  const body=chassis(),sound=effects(canvas)
  const player=foot(scene,car,keys,canvas,notify,sound,world)
+ player.skins.prepare()
  let view=0
  let speed=0,yaw=0,id=4,prev=0,active=true
  function warp(n){player.leave();id=n;body.reset();speed=yaw=0;car.position.set((n%3-1)*96+2.4,0,(Math.floor(n/3)-1)*96+35);render(0)}
@@ -177,11 +188,18 @@ export function drive(canvas,onMove,index,report,progress,notify,world){
  function display(p,yaw){
   id=Math.round(p.z/96)*3+Math.round(p.x/96)+4
   if(id!==last){last=id;load(id)}
-  if(Math.hypot(p.x-shadowX,p.z-shadowZ)>30){
-   shadowX=p.x;shadowZ=p.z
-   light.target.position.copy(p);light.position.set(p.x+60,85,p.z+32)
+  // Keep the sun stationary between grid crossings to prevent shadow shimmer.
+  const now=performance.now()
+  if(Math.hypot(p.x-shadowX,p.z-shadowZ)>16){
+   shadowX=Math.round(p.x/8)*8;shadowZ=Math.round(p.z/8)*8
+   light.target.position.set(shadowX,0,shadowZ)
+   light.position.set(shadowX+62,78,shadowZ-42)
    renderer.shadowMap.needsUpdate=true
   }
+  if((player.active||world.rows.size||Math.abs(speed)>.02)&&now-lastShadow>=50){
+   renderer.shadowMap.needsUpdate=true
+  }
+  if(renderer.shadowMap.needsUpdate)lastShadow=now
   lastFrame=performance.now();wind(p,lastFrame*.001)
   sky.position.copy(camera.position)
   renderer.render(scene,camera)

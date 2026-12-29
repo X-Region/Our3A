@@ -27,7 +27,7 @@ F 下车，靠近原车按 F 上车。步行时 WASD 移动，Shift 冲刺，空
 
 按 F 下车，按住 C 看正面。K 打开选角页。默认玩家和训练对手使用 DeepSeek 标准版。选择的内置外观 ID 仅保存在本机 localStorage，同浏览器的训练对手同步 ID。首次切换按需获取模型，页面内共享同一外观的几何和纹理。六款内置模型使用共享骨架和程序化动作，详见 [角色接入](characters.md)。
 
-本机 public/avatars 来自用户提供的 AI Girls 3D v1.0.0 标准版，使用 gltfpack 减面、Meshopt 编码并缩放贴图，保留 NOTICE.md。模型和预览图排除在 Git 外，未加入的环境只提供基础角色回退。仅供本机非商业试用，禁止将包含未授权资源的 dist 直接作为公开部署包。署名、链接及许可见 public/avatars/NOTICE.md。
+本机 public/avatars 来自用户提供的 AI Girls 3D v1.0.0 标准版，使用 gltfpack 减面、Meshopt 编码并缩放贴图，保留 NOTICE.md。模型和预览图排除在 Git 外，未加入的环境只提供基础角色回退。官网按项目方确认的授权独立托管六款模型，登录后按需加载。请勿将本机 dist 中的模型打包发布至其他站点。署名、链接及许可见 public/avatars/NOTICE.md。
 
 本地资源就绪后运行 python benchmarks/avatars.py 检查六个角色，python benchmarks/wardrobe.py 检查内置角色选择与重置。
 

@@ -1,5 +1,3 @@
-import {partners} from './partners.js'
-import {construction} from './construction.js'
 async function session(){
  try{
   const response=await fetch('/api/auth/session',{cache:'no-store',signal:AbortSignal.timeout(5000)})
@@ -10,6 +8,8 @@ async function session(){
 import {network} from './network.js'
 const index=await fetch('/districts/index.json.br').then(r=>r.json())
 const $=q=>document.querySelector(q)
+let community
+function board(){community?.board()}
 const state={likes:[]}
 const blocks=index.map(b=>({...b,author:null,size:b.bytes/1024,like:0,tip:0}))
 let authorsAvailable=false
@@ -35,7 +35,7 @@ function progress(text,finished,pos){
  $('#target').hidden=!pos
  if(pos)$('#target').style.cssText='left:'+(50+pos.x/2.88)+'%;top:'+(50+pos.z/2.88)+'%'
 }
-let mapX=50,mapZ=50,mapAngle=0,active=4,tab=0,timer,game
+let mapX=50,mapZ=50,mapAngle=0,active=4,timer,game
 const modal=$('dialog'),panel=$('#panel')
 const avatar=n=>{
  if(!n)return '<span class="avatar">＋</span>'
@@ -67,31 +67,6 @@ function notify(msg){
  clearTimeout(timer);$('#toast').textContent=msg;$('#toast').style.display='block'
  timer=setTimeout(()=>$('#toast').style.display='none',2100)
 }
-const labels=['区块榜','开发者榜','模型榜','Harness 榜','打赏收入榜','赞助榜']
-function board(){
- $('#tabs').innerHTML=labels.map((n,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'selected':'')+'">'+n+'</button>').join('')
- let money=tab>=4
- $('#rule').textContent=(money?'按累计'+(tab===4?'收到':'送出')+'的金币排名':'按 Likes/KiB 排名 · 有效点赞总数 ÷ 区块下载总体积')+'　/　仅统计已合并区块'
- let data=Object.create(null)
- for(const b of blocks){
-  if(!b.author||money&&!tips(b))continue
-  let key=b[['name','author','model','agent','author','author'][tab]]
-  let r=data[key]??={key,items:[],l:0,s:0,t:0}
-  r.items.push(b);r.l+=likes(b);r.s+=b.size;r.t+=tips(b)
- }
- if(!Object.keys(data).length){
-  $('#rows').innerHTML='<p class="board-empty">'+(money?'暂无打赏记录':authorsAvailable?'暂无已合并区块':'暂未取得工单数据，请稍后刷新')+'</p>'
-  return
- }
- const score=r=>money?r.t:r.l/r.s
- $('#rows').innerHTML='<div class="row"><span>#</span><span>'+['区块 / 作者','开发者','模型','Harness','建设者','赞助者'][tab]+'</span><span>'+(tab?'作品数':'模型')+'</span><span>获赞</span><span>KiB</span><span>'+(money?'金币':'Likes/KiB')+'</span><span></span></div>'+
- Object.values(data).sort((a,b)=>score(b)-score(a)).map((r,i)=>{
- let b=r.items[0],idx=b?.i??-1
- const link=tab===2||tab===3?'data-list':'data-user'
- return '<div class="row"><span class="num">'+String(i+1).padStart(2,'0')+'</span><button class="identity" '+link+'="'+idx+'">'+(b&&link==='data-user'?avatar(b.author):'')+'<span>'+r.key+(!tab?'<small>@'+b.author+'</small>':'')+'</span></button><span>'+(tab?r.items.length:b.model)+'</span><span>'+r.l+'</span><span>'+r.s.toFixed(3)+'</span><strong class="score">'+(money?r.t.toLocaleString('en-US'):score(r).toFixed(1))+'</strong>'+(b?'<button '+(tab?link:'data-go')+'="'+idx+'">'+(tab?'作品':'前往')+' ↗</button>':'<span></span>')+'</div>'
- }).join('')
-}
-
 function gameVisible(){
  const rect=$('#game').getBoundingClientRect()
  return rect.bottom>innerHeight*.43&&rect.top<innerHeight*.57
@@ -103,9 +78,9 @@ function show(title,body){
  pause()
 }
 modal.onclose=pause
-partners(show,modal)
+
 function list(i,group){
- const field=group?(tab===2?'model':'agent'):'author',key=blocks[i][field]
+ const field=group||'author',key=blocks[i][field]
  if(!key)return
  show(group?key:avatar(key)+' @'+key,'<p>共建作品　/　点击前往驾驶</p>'+blocks.filter(b=>b.author&&b[field]===key).map(b=>'<button class="entry" data-go="'+b.i+'">'+b.name+'<small>♥ '+likes(b)+'　'+b.size.toFixed(3)+' KiB　↗</small></button>').join('')+(group?'':'<p><a class="lime" href="https://github.com/'+key+'" target="_blank" rel="noopener noreferrer">访问 GitHub 主页 ↗</a></p>'))
 }
@@ -117,45 +92,6 @@ function go(i){
   return
  }
  game.stop();modal.close();$('#game').scrollIntoView({behavior:'instant'});active=i;game?.warp(i);hud();pause()}
-$('#invite button').onclick=()=>{
- show('用 QQ 扫码加入玩家群','<div class="invite-large"></div><p>群号 540437853 · 讨论玩法，交流开发进度</p>')
- panel.querySelector('.invite-large').append($('.qq-code').cloneNode(true))
-}
-$('#copy-group').onclick=async e=>{
- const button=e.currentTarget
- try{
-  await navigator.clipboard.writeText('540437853')
-  button.textContent='已复制群号'
-  setTimeout(()=>button.textContent='540437853 · 复制',1800)
- }catch{show('手动复制群号','<p style="user-select:text">540437853</p>')}
-}
-function application(){
- show('报名加入中心组',$('#survey').innerHTML)
- modal.scrollTop=0
- const form=$('#application'),role=form.elements.role
- role.onchange=()=>{
-  const coding=form.querySelector('#coding')
-  coding.hidden=role.value!=='玩法策划'
-  for(const field of coding.querySelectorAll('input,textarea'))field.disabled=coding.hidden
- }
- role.onchange()
- form.onsubmit=async e=>{
-  e.preventDefault()
-  const submit=form.querySelector('button'),feedback=form.querySelector('output')
-  const data=Object.fromEntries(new FormData(form))
-  data.consent=form.elements.consent.checked
-  if(data.programmed)data.programmed=form.elements.programmed.checked
-  submit.disabled=true
-  feedback.textContent='正在提交…'
-  try{
-   const response=await fetch('/api/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
-   const result=await response.json()
-   if(!response.ok||!result.ok){feedback.textContent=result.error||'提交失败，请重试';return}
-   if(form.isConnected&&modal.open)show('报名已收到','<p>感谢你参与 Our3A！请留意你填写的 QQ 或邮箱。</p>')
-  }catch{feedback.textContent='暂时无法连接报名服务，请稍后重试。'}
-  finally{submit.disabled=false}
- }
-}
 async function action(a){
  if(!game&&!['apply','close'].includes(a))return
  if(a==='logout'){
@@ -165,7 +101,6 @@ async function action(a){
    .then(r=>{if(!r.ok)throw Error();location.reload()})
    .catch(()=>{button.disabled=false;button.textContent='退出失败，请重试'})
  }
- if(a==='apply')application()
  if(a==='audio')notify(game?.toggleSound()?'音效已关闭':'音效已开启')
  if(a==='skin')game?.skins.open(show,modal,notify)
  if(a==='view')game?.cycle()
@@ -203,25 +138,19 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return
  const d=el.dataset
  if(d.do)action(d.do)
- if(d.tab){tab=+d.tab;board()}
  if(d.go)go(+d.go)
- if(d.list)list(+d.list,true)
- if(d.user&&+d.user>=0)list(+d.user,false)
 
 })
-hud();board()
-fetch('/api/tasks',{cache:'no-store'}).then(r=>r.json()).then(rows=>{if(Array.isArray(rows))updateCredits(rows)}).catch(()=>{})
-if(sessionStorage.getItem('our3a-plot')&&location.hash==='#game'){
- history.replaceState(null,'','#construction')
- $('#construction').scrollIntoView()
+hud()
+const portal=document.body.dataset.community
+if(portal){
+ import(/* @vite-ignore */ portal).then(({mount})=>{
+  community=mount({blocks,avatar,show,modal,panel,list,updateCredits,getActive:()=>active,hasCredits:()=>authorsAvailable})
+ }).catch(()=>notify('社区加载失败，请刷新页面'))
+}else{
+ for(const link of document.querySelectorAll('a[href="#boards"],a[href="#construction"]'))link.href='https://our3a.tech/'+link.hash
 }
-const jobsObserver=new IntersectionObserver(entries=>{
- if(!entries.some(entry=>entry.isIntersecting))return
- jobsObserver.disconnect()
- construction(active,blocks,updateCredits,avatar)
- sessionStorage.removeItem("our3a-plot")
-},{rootMargin:'180px'})
-jobsObserver.observe($('#construction'))
+fetch('/api/tasks',{cache:'no-store'}).then(r=>r.json()).then(rows=>{if(Array.isArray(rows))updateCredits(rows)}).catch(()=>{})
 let localTest=false
 async function boot(){
  const access=await session()
@@ -288,7 +217,3 @@ for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);game?.keys.add(b.dataset.key)}
  b.onlostpointercapture=()=>game?.keys.delete(b.dataset.key)
 }
-
-
-
-

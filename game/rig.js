@@ -124,6 +124,7 @@ export function bindGeometry(source,id,mask){
   const total=best.reduce((a,b)=>a+b[1],0)
   best.forEach(([bone,value],k)=>{slots.array[4*i+k]=bone;weights.array[4*i+k]=value/total})
  }
+ geo.computeVertexNormals()
  geo.computeBoundingSphere()
  return {id,geo,rest,material:source.material}
 }
@@ -146,7 +147,7 @@ function sidearm(){
 export function rig({id,geo,rest,material}){
  const bones={},base={},root=new T.Group()
  const mesh=new T.SkinnedMesh(geo,material)
- mesh.frustumCulled=false;mesh.castShadow=true
+ mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true
  root.add(mesh)
  for(const {name,parent,pos} of rest){
   const b=bones[name]=new T.Bone()

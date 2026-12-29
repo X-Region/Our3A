@@ -31,7 +31,7 @@ const valid=id=>Object.hasOwn(catalogue,id)
 const cache=new Map()
 export function template(id){
  if(!valid(id))throw Error("Unknown character")
- if(!cache.has(id))cache.set(id,fetch('/avatars/'+id+'.glb').then(async res=>{
+ if(!cache.has(id))cache.set(id,fetch('/avatars/'+id+'.glb?v=1',{signal:AbortSignal.timeout(20000)}).then(async res=>{
   if(!res.ok)throw Error('missing avatar')
   const root=await load(res)
   root.rotation.y-=Math.PI/2
@@ -39,7 +39,8 @@ export function template(id){
   let asset
   root.traverse(o=>{
    if(!o.isMesh)return
-   o.material=new T.MeshBasicMaterial({map:o.material.map,side:T.DoubleSide})
+   const map=o.material.map
+   o.material=new T.MeshLambertMaterial({map,side:T.DoubleSide,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.23})
    asset=bindGeometry(o,id,root.userData.mask)
   })
   return asset
@@ -102,6 +103,7 @@ export function wardrobe(hero,bot,notify,world){
   if(slot.wanted===id)return
   slot.set(id).catch(()=>notify('角色加载失败，按 K 重试'))
  }
+ function prepare(){if(!player.wanted)apply(player,current)}
  function start(){
   if(!player.wanted)apply(player,current)
   if(!player.ready)notify("正在加载角色…")
@@ -111,7 +113,7 @@ export function wardrobe(hero,bot,notify,world){
  function open(show,modal){
   show('选择角色','<div class="roster">'+Object.entries(catalogue).map(([id,label],i)=>
    '<button id="use'+i+'" data-skin="'+id+'" class="'+(current===id?'chosen':'')+'"><img src="/avatars/'+id+'.webp"><span>'+label+'</span></button>').join('')+
-   '</div><p id="fitStatus">本机保存选择 · F 下车查看</p><button class="lime" id="original">恢复默认角色</button><p style="font-size:12px">上善无形 · ZipZipPipe · AI Girls 3D / Tripo<br>本地减面、贴图缩放 · 非商业试用 · <a href="/avatars/NOTICE.md" target="_blank">署名与许可 ↗</a></p>')
+   '</div><p id="fitStatus">F 下车查看 · 登录后同步角色外观</p><button class="lime" id="original">恢复默认角色</button><p style="font-size:12px">上善无形 · ZipZipPipe · AI Girls 3D / Tripo<br>减面、贴图缩放与骨骼适配 · <a href="/avatars/NOTICE.md" target="_blank">署名与许可 ↗</a></p>')
   const status=modal.querySelector('#fitStatus')
   async function choose(id){
    status.textContent='正在加载…'
@@ -126,7 +128,7 @@ export function wardrobe(hero,bot,notify,world){
   for(const btn of modal.querySelectorAll('[data-skin]'))btn.onclick=()=>choose(btn.dataset.skin)
   modal.querySelector('#original').onclick=()=>choose('deepseek')
  }
- return {open,start,get ready(){return player.ready},get current(){return valid(current)?current:'deepseek'},step(dt,state,botState){
+ return {open,start,prepare,get ready(){return player.ready},get current(){return valid(current)?current:'deepseek'},step(dt,state,botState){
   if(player.ready)document.body.dataset.avatar=current
   player.update(dt,state)
   if(bot.root.visible)target.update(dt,botState)

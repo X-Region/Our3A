@@ -22,10 +22,12 @@ export function coupe(scene,paint){
   geometry.setAttribute('position',new T.Float32BufferAttribute(coords.flat(),3))
   const idx=[]
   for(let n=2;n<coords.length;n++)idx.push(0,n-1,n)
-  geometry.setIndex(idx)
+  geometry.setIndex(idx);geometry.computeVertexNormals()
   const parent=door?hinge:root
   if(door)geometry.translate(-hinge.position.x,0,-hinge.position.z)
-  parent.add(new T.Mesh(geometry,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:glass,opacity:glass?.42:1,depthWrite:!glass})))
+  const material=glass||color===0xff194a?new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:glass,opacity:glass?.42:1,depthWrite:!glass}):
+   new T.MeshPhongMaterial({color,side:T.DoubleSide,flatShading:true,specular:0x666079,shininess:32})
+  parent.add(new T.Mesh(geometry,material))
   if(color===0xff194a)lights.push(parent.children.at(-1))
   if(edge)parent.add(new T.LineLoop(geometry.clone().setIndex(null),new T.LineBasicMaterial({color:ink})))
  }

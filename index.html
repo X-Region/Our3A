@@ -1,56 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our3A · 晴海市</title><link rel="stylesheet" href="/game/style.css"><link rel="stylesheet" href="/game/comic.css"></head>
 <body>
-<section id="intro" aria-labelledby="project-title">
- <div class="wrap">
-  <div>
-   <div class="micro">OUR3A　/　开源共建计划</div>
-   <h1 id="project-title">人人可参与，<wbr>一起来开发属于我们的<span>"3A"大作！</span></h1>
-   <p>Our3A 是一款由玩家共同开发的浏览器开放世界游戏。你可以在城里开车、探索，也可以亲手建一条街。</p>
-   <p><b>参与者</b> 领取区块工单，把提示词交给 AI 助手，用代码建模，再通过 GitHub PR 提交作品。<br>
-   <b>中心组</b> 发布建设工单，设计玩法和规则，开发载具、战斗系统，维护游戏引擎。</p>
-   <p>欢迎每一位有理想、有抱负的<strong>游戏策划</strong>和<strong>游戏客户端程序员</strong>加入我们，一起建设属于大家的游戏！<br>应聘玩法策划须有程序开发经验，能亲自编写代码验证玩法。</p>
-   <div class="intro-links">
-    <a class="lime" href="#game">▶ 开始游戏</a>
-    <a class="glass" href="#construction">领取工单 ↓</a>
-    <button class="glass" data-do="apply">填写问卷，加入中心组 ↗</button>
-   </div>
-  </div>
-  <aside id="community"><strong>玩家 QQ 群</strong>
-   <div id="invite"><button aria-label="放大玩家群二维码"><span class="qq-code"><img src="/qq-540437853.png" alt="玩家 QQ 群二维码" decoding="async"></span></button></div>
-   <div><button id="copy-group" aria-label="复制群号 540437853">540437853 · 复制</button>
-   <span>讨论游戏玩法<br>交流开发进度</span></div>
-  </aside>
- </div>
-</section>
-<template id="survey">
- <form id="application">
-  <div class="answers">
-   <label>姓名或昵称<input name="nickname" required maxlength="40" autocomplete="nickname"></label>
-   <label>联系方式（QQ 或邮箱）<input name="contact" required maxlength="120"></label>
-   <label>申请岗位<select name="role" required><option>玩法策划</option><option>游戏客户端程序员</option><option>引擎与渲染</option><option>角色与美术</option><option>网站与服务端</option><option>工单与社区运营</option><option>测试与体验优化</option><option>其他</option></select></label>
-   <label>每周可投入的时间<input name="availability" required maxlength="60" placeholder="例如，周末 4 小时"></label>
-  </div>
-  <fieldset><legend>教育背景</legend>
-   <div class="answers">
-    <label>学校或学习机构<input name="school" required maxlength="100" placeholder="自学可填「自学」"></label>
-    <label>学历及在读情况<input name="education" required maxlength="60" placeholder="如本科在读、硕士毕业或自学"></label>
-   </div>
-   <label>专业或学习方向<input name="major" required maxlength="100"></label>
-  </fieldset>
-  <fieldset><legend>项目与技能</legend>
-   <label>项目经历<textarea name="experience" required maxlength="600" placeholder="介绍一个代表项目、你的职责和完成的成果，可附作品链接。"></textarea></label>
-   <div id="coding">
-    <strong>玩法策划须有程序开发经验</strong>
-    <label>开发语言与工具<input name="stack" required maxlength="120" placeholder="例如 C#、Unity"></label>
-    <label>亲自编程实现的功能<textarea name="coding" required maxlength="600" placeholder="描述你写过的程序，如何实现关键逻辑，以及如何验证结果。"></textarea></label>
-    <label><input type="checkbox" name="programmed" required> 我有程序开发经验，以上内容为本人实际完成。</label>
-   </div>
-   <label>你打算为 Our3A 做什么？<textarea name="plan" maxlength="600" required></textarea></label>
-  </fieldset>
-  <label><input type="checkbox" name="consent" required> 同意将以上信息保存到项目服务器，仅供中心组招募使用。</label>
-  <button class="lime">提交报名</button><output role="alert"></output>
- </form>
-</template>
 <main id="game" class="locked">
 <div id="gate"><div>
  <div class="micro">OUR3A　/　HARBOR CITY</div>
@@ -72,37 +21,5 @@
 <a class="down" href="#boards">探索排行榜 <i></i></a>
 <div id="touch"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
 </main>
-<section id="boards"><div class="wrap"><div class="micro">OUR3A　/　CITY RANKINGS</div>
-<div class="heading"><h2>社区排行榜</h2><a href="#game">↑ 返回驾驶</a></div>
-<div id="tabs"></div><p id="rule"></p><div id="rows"></div>
-</div></section>
-<section id="construction" aria-labelledby="jobs-title"><div class="wrap">
-<div class="micro">OUR3A　/　CITY BUILDERS</div>
-<div class="heading"><h2 id="jobs-title">建设工单</h2><a href="#game">↑ 返回驾驶</a></div>
-<div id="jobs"></div>
-</div></section>
-<footer id="partners"><div class="wrap">
- <div class="micro">OUR3A　/　COMMUNITY</div>
- <div class="partner-heading"><h2>赞助商</h2><button class="lime" data-register="sponsor">＋ 登记赞助商</button></div>
- <div id="sponsors"></div>
- <p id="support">支持 Our3A 的服务器、带宽或开发资源，让更多人一起建设这座城市。</p>
- <div class="partner-heading"><h2>友情链接</h2><button class="glass" data-register="friend">＋ 登记友链</button></div>
- <div id="friends"><a href="https://www.goldbach.tech/?lang=zh#top" target="_blank" rel="noopener noreferrer"><img src="/components/goldbach-icon.svg" loading="lazy" alt="" width="44" height="44"><span>Goldbach · 哥德巴赫猜想<small>www.goldbach.tech</small></span> ↗</a></div>
- <p id="load-partners" role="status"></p>
- <div class="footnote"><span>Our3A　 /　 建设者署名来自已合并的 GitHub PR · 体积按 Brotli 压缩包实测</span>
- <a href="https://github.com/X-Region/Our3A" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="#intro">回到顶部 ↑</a></div>
-</div></footer>
-<template id="partner-form">
- <form id="registration">
-  <label>展示名称<input name="name" required maxlength="48" placeholder="品牌、项目或网站名称"></label>
-  <label>官网地址<input name="url" type="url" required maxlength="512" pattern="https://.+" placeholder="https://"></label>
-  <label>Logo（必填）<input required name="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
-  <small>PNG、JPG 或 WebP，最大 2 MiB。建议使用透明背景。</small>
-  <div class="brand-preview"><img hidden alt="Logo 预览"><strong>展示预览</strong></div>
-  <label>联系方式（仅中心组可见）<input name="contact" maxlength="120" placeholder="QQ 或邮箱" required></label>
-  <label><input name="consent" type="checkbox" required> 我有权提交这些信息，同意中心组确认后展示名称、Logo 和链接。</label>
-  <button class="lime">提交登记</button><output role="status"></output>
- </form>
-</template>
 <dialog><button class="close" data-do="close">×</button><div id="panel"></div></dialog>
 <div id="toast"></div><script type="module" src="/game/app.js"></script></body></html>
