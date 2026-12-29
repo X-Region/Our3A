@@ -16,9 +16,35 @@ async function api(path,method='GET',data){
 const comment=(n,body)=>api('issues/'+n+'/comments','POST',{body})
 function output(k,v){appendFileSync(process.env.GITHUB_OUTPUT,k+'='+v+'\n')}
 async function submission(final){
- const {ticket,n,login,pr:number,sha:expected}=event.client_payload
- if(!Number.isSafeInteger(number)||!Number.isInteger(n)||!/^[0-9a-f-]{36}$/.test(ticket))throw Error('Invalid dispatch')
+ const number=event.number
  const pr=await api('pulls/'+number)
+ const ticket=pr.body?.trim().match(/^Our3A task ([0-9a-f-]{36})$/)?.[1]
+ const login=pr.user.login,expected=event.pull_request.head.sha
+ if(!ticket||pr.head.sha!==expected)throw Error('Invalid or outdated work order')
+ async function report(phase,merged,bytes){
+  const response=await fetch('https://our3a.tech/api/tasks/event',{
+   method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OUR3A_ACTION_KEY},
+   body:JSON.stringify({phase,id:ticket,owner:login,pr:number,sha:expected,merged,bytes}),
+   signal:AbortSignal.timeout(15000)
+  })
+  if(!response.ok)throw Error('Work order rejected: '+response.status)
+  return (await response.json()).n
+ }
+ if(pr.state==='closed'){
+  if(!pr.merged)await report('closed')
+  else{
+   const jobs=await fetch('https://our3a.tech/api/tasks').then(r=>r.json())
+   const job=jobs.find(r=>r.id===ticket)
+   if(job?.state==='building'){
+    const file=await api('contents/'+district(job.n)+'?ref='+pr.merge_commit_sha)
+    const {compile}=await import('../../compiler/chunks.js')
+    await report('closed',pr.merge_commit_sha,compile(JSON.parse(Buffer.from(file.content,'base64')).scene).length)
+   }
+  }
+  return
+ }
+ if(pr.draft)return
+ const n=await report('building')
  if(pr.state!=='open'||pr.draft||pr.base.ref!=='main'||pr.head.sha!==expected||
     pr.user.login!==login||pr.body?.trim()!=='Our3A task '+ticket)throw Error('Task identity or PR version changed')
  const path=district(n),sha=pr.head.sha
@@ -30,6 +56,7 @@ async function submission(final){
   const result=await api('pulls/'+pr.number+'/merge','PUT',{sha,merge_method:'squash',
     commit_title:'Build Harbor 0'+n+' by '+pr.user.login+' (#'+pr.number+')',commit_message:'Our3A Harbor 0'+n})
   if(!result.merged)throw Error('Merge refused')
+  await report('closed',result.sha,Number(process.env.BYTES))
   await comment(pr.number,'已合并 '+result.sha+' · Brotli '+process.env.BYTES+' B（原 '+process.env.PREVIOUS+' B）。[构建产物](https://github.com/'+repo+'/actions/runs/'+process.env.GITHUB_RUN_ID+')')
   return
  }

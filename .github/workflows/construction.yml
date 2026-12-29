@@ -1,7 +1,8 @@
 name: Harbor construction
 on:
-  repository_dispatch:
-    types: [our3a-district]
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited, closed]
 permissions:
   contents: write
   pull-requests: write
@@ -10,6 +11,7 @@ concurrency:
   queue: max
 jobs:
   district:
+    if: startsWith(github.event.pull_request.body, 'Our3A task ')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -24,6 +26,7 @@ jobs:
       - name: Verify server ticket, PR identity and immutable JSON blob
         id: check
         env:
+          OUR3A_ACTION_KEY: ${{ secrets.OUR3A_ACTION_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: node .github/automation/world.mjs check
       - name: Build the trusted client with candidate district
@@ -43,6 +46,7 @@ jobs:
       - name: Merge only the checked head and finish task
         if: steps.check.outputs.ticket
         env:
+          OUR3A_ACTION_KEY: ${{ secrets.OUR3A_ACTION_KEY }}
           GH_TOKEN: ${{ github.token }}
           CHECKED_SHA: ${{ steps.check.outputs.sha }}
           TICKET: ${{ steps.check.outputs.ticket }}

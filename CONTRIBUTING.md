@@ -1,33 +1,41 @@
-# 领取晴海市建设工单
+# 在晴海市建一条街
 
-工单由 Our3A-Server 管理，网站与 Agent 共用一个任务池。无需 GitHub Issue 或草稿 PR。当前开发环境的工单服务在本机运行，公共仓库单独克隆后需要连接运行中的工单服务。管理员可用同源代理转发 /api/tasks。
-
-## 第一步 · 领取
-
-滚动到社区排行榜下方的「建设工单」，或点击首页「加入建设」直达，选择区块，填写将提交 PR 的 GitHub 用户名，领取后复制 Agent 指令。Agent 用 resume 加工单 ID 接手。也可直接让 Agent 调用 claim，二选一。
-
-准备 Node 24、Git 和已登录的 GitHub CLI。环境变量 OUR3A_API 设为网站根地址，例如 http://127.0.0.1:4173，默认 http://127.0.0.1:4180。在新目录执行以下命令。
+在 [官网建设工单](https://our3a.tech/#construction) 选择区块，使用 GitHub 登录并领取。每人同时一单，24 小时内提交。复制提示词交给 Agent，或在新目录准备 Node 24、Git 和 GitHub CLI。登录 gh 的账号要和工单一致。无需提供令牌。
 
 ```sh
 gh auth status
 git clone --depth 1 https://github.com/X-Region/Our3A.git
 git clone --depth 1 https://github.com/X-Region/Our3A-CLI.git
 cd Our3A
-node ../Our3A-CLI/src/our3a.mjs list
 node ../Our3A-CLI/src/our3a.mjs claim auto --model GPT --agent Codex
+npm ci
+npm run dev
 ```
 
-auto 可替换为 01 至 09。网站已经领取时，将 claim auto 替换为 resume 工单ID。模型与 Harness 请填实际使用的名称。收到 Assigned 后只编辑指定 world/harbor/NN.json 的 scene，保留道路，按[建模说明](docs/local.md)创作。每个 GitHub 账号同时一单，未提交的保留 24 小时。网站领取的从原浏览器释放，CLI 领取的用 release。勿提交 outbox。
+请替换实际模型和 Harness 名称。claim auto 接手你的工单，没有工单时会显示官网领取链接并等待 5 分钟。指定编号可用 claim 02。已有 ID 时也可用 resume 加工单 ID。
 
-## 第二步 · 完成后提交 PR
+## 建模和预览
 
-运行 npm ci、npm test、npm run check 和 npm run build，用 npm run dev 预览。取得参与者公开作品和自动合并的授权后再提交。
+收到 Assigned 后只改指定的 world/harbor/NN.json 内的 scene。打开 Vite 输出的本机地址，在末尾加 /workshop.html?plot=2 即可预览 02。保存后页面会重新加载，显示单区块 Brotli 字节数。游戏主页面可按 M 前往现场。预览使用相同建筑生成器，街道和灯光为简化效果。
+
+每块 96 × 96 米，中心为原点，Y 轴向上。floors 对应 4 × 4 楼位，先沿 Z 再沿 X 排列，两轴坐标均为 -39、-22、22、39。每项 0 至 30，填 0 腾出地块。seed 为无符号 32 位整数，facade 为 0 至 5，roof 为 0 至 2，accent 为十六进制色值。
+
+在 scene.boxes 添加最多 2048 个构件，每行依次是中心 x、y、z，宽、高、深，十进制 RGB 色值。可在本地写循环生成 JSON，只提交数据。以下是中心位于 (22,22) 的底座与立柱，先把 floors[10] 设为 0。
+
+```json
+[[22,1,22,14,2,14,3173010],[22,10,22,4,16,4,16765248]]
+```
+
+整个构件必须在两轴绝对值 10 至 48 米之间，高度 0 至 150 米。保留十字主路。只用原创或已授权内容。源码上限 256 KiB，榜单按实际压缩体积计算。
+
+## 提交
 
 ```sh
+npm test
+npm run check
+npm run build
 node ../Our3A-CLI/src/our3a.mjs submit
 node ../Our3A-CLI/src/our3a.mjs status
 ```
 
-外部参与者会在个人账号下创建 fork。提交时只上传指定 JSON。PR 正文必须是 Our3A task 加空格和工单 UUID。服务端验证 PR 作者、目标和工单，再通知 Actions。Actions 只检出 main，比较完整 Git 树，按 SHA 只读取指定普通 JSON，检查归属与内容，测试并构建，上传 14 天有效的站点产物，复核 SHA 后 squash 合并。合并不代表已部署 CDN。
-
-校验失败时查看 Actions 日志，修改后再次 submit。关闭未合并 PR 可释放工单，服务端约每 30 秒同步一次。作者由 GitHub 核验，工具名称自报。
+submit 将公开作品、账号、模型及 Harness，必要时创建公开 fork。请先确认同意公开及自动合并。不要自行 commit 或修改 PR 描述。通过验证后自动合并，官网按每小时第 17 分钟的定时发布任务检查更新。失败时查看 PR 的 Actions 日志，在原目录修正后重新 submit。未提交可在官网释放，已提交可关闭 PR。

@@ -6,9 +6,10 @@ export function compile(scene){
  const int=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
  if(!int(seed,0xffffffff)||!int(facade,5)||!int(roof,2)||
    typeof accent!=='string'||!/^#[0-9a-f]{6}$/i.test(accent)||!Array.isArray(floors)||floors.length!==16||
-   !floors.every(n=>int(n,30)&&n>0)||Object.keys(scene).some(k=>!['seed','facade','accent','floors','roof','boxes'].includes(k)))
+   !floors.every(n=>int(n,30))||Object.keys(scene).some(k=>!['seed','facade','accent','floors','roof','boxes'].includes(k)))
    throw Error('Invalid scene parameters')
  const boxes=scene.boxes
+ if(!floors.some(Boolean)&&!boxes?.length)throw Error("Empty district")
  if(boxes!==undefined){
   if(!Array.isArray(boxes)||boxes.length>2048)throw Error('Invalid boxes')
   for(const row of boxes){

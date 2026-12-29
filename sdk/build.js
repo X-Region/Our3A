@@ -7,6 +7,7 @@ export function build(scene,style,{shape,facades,signs,bright}){
  for(let u=0;u<4;u++)for(let v=0;v<4;v++){
    const X=x+offsets[u],Z=z+offsets[v],H=floors[u*4+v]*2.7
    const w=12+rand()*2,d=12+rand()*2,m=facades[(facade+Math.floor(rand()*2))%6]
+   if(!H)continue
    shape(X,2.6,Z,w+.6,5,d+.6,0x315977)
    for(let a of [-1,1]){
     shape(X+a*w*.5,H*.5+5,Z,.38,H,.35,0xf7f4ec)

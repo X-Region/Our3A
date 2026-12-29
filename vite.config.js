@@ -44,7 +44,7 @@ export default defineConfig({
  plugins:[{
  name:'our3a-districts',
  generateBundle(){for(const [fileName,source] of city().files)this.emitFile({type:'asset',fileName,source})},
- configureServer(server){serve(server,false);server.watcher.on('change',f=>{if(f.replaceAll('\\','/').includes('/world/harbor/'))server.restart()})},
+ configureServer(server){serve(server,false);server.watcher.on('change',f=>{if(f.replaceAll('\\','/').includes('/world/harbor/'))server.ws.send({type:'full-reload'})})},
  configurePreviewServer(server){serve(server,true)}
  }]
 })

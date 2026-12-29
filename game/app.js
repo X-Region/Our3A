@@ -211,10 +211,15 @@ document.addEventListener('click',e=>{
 })
 hud();board()
 fetch('/api/tasks',{cache:'no-store'}).then(r=>r.json()).then(rows=>{if(Array.isArray(rows))updateCredits(rows)}).catch(()=>{})
+if(sessionStorage.getItem('our3a-plot')&&location.hash==='#game'){
+ history.replaceState(null,'','#construction')
+ $('#construction').scrollIntoView()
+}
 const jobsObserver=new IntersectionObserver(entries=>{
  if(!entries.some(entry=>entry.isIntersecting))return
  jobsObserver.disconnect()
  construction(active,blocks,updateCredits,avatar)
+ sessionStorage.removeItem("our3a-plot")
 },{rootMargin:'180px'})
 jobsObserver.observe($('#construction'))
 let localTest=false
